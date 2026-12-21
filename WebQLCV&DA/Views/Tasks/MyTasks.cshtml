@@ -1,0 +1,356 @@
+@using WebQLCV_DA.Helpers
+@using WebQLCV_DA.Models
+@model IEnumerable<TaskItem>
+@{
+    ViewData["Title"] = "Việc của tôi";
+    string currentFilter = ViewBag.Filter as string ?? "all";
+    string? keyword = ViewBag.Keyword as string;
+    int? selectedProjectId = ViewBag.ProjectId as int?;
+    TaskPriority? selectedPriority = ViewBag.Priority as TaskPriority?;
+    bool hideDone = ViewBag.HideDone is bool hd && hd;
+    var projects = ViewBag.Projects as List<Project> ?? new List<Project>();
+    var canEditMap = ViewBag.CanEditMap as Dictionary<int, bool> ?? new Dictionary<int, bool>();
+    var today = TaskProjectHelper.TodayVietnam();
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
+
+    bool IsDone(BoardColumn? col) => TaskProjectHelper.IsDoneColumn(col);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0 fw-bold">Việc của tôi</h3>
+        <small class="text-muted">Tổng hợp các công việc được giao cho bạn từ mọi dự án &amp; hộp thư cá nhân</small>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal">
+            <i class="bi bi-plus-lg me-1"></i> Thêm việc nhanh
+        </button>
+        <div class="view-switcher">
+            <a asp-controller="Home" asp-action="Index" class="view-switcher-btn">
+                <i class="bi bi-speedometer2"></i><span>Tổng quan</span>
+            </a>
+            <a asp-action="MyTasks" class="view-switcher-btn active">
+                <i class="bi bi-list-check"></i><span>Danh sách</span>
+            </a>
+            <a asp-action="Calendar" class="view-switcher-btn">
+                <i class="bi bi-calendar3"></i><span>Lịch Deadline</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- 5 Thẻ KPI lọc nhanh -->
+<div class="row g-3 mb-4 tf-stagger">
+    <div class="col-6 col-md">
+        <a asp-action="MyTasks" asp-route-filter="all"
+           class="kpi-card p-3 @(currentFilter == "all" ? "kpi-active" : "")">
+            <div class="d-flex justify-content-between align-items-center text-muted small fw-semibold mb-1">
+                <span>Tất cả việc</span><i class="bi bi-list-task text-primary"></i>
+            </div>
+            <div class="kpi-number text-dark">@ViewBag.TotalCount</div>
+        </a>
+    </div>
+    <div class="col-6 col-md">
+        <a asp-action="MyTasks" asp-route-filter="overdue"
+           class="kpi-card p-3 @(currentFilter == "overdue" ? "kpi-active" : "") @(ViewBag.OverdueCount is int oc && oc > 0 ? "kpi-alert" : "")">
+            <div class="d-flex justify-content-between align-items-center text-danger small fw-semibold mb-1">
+                <span>Quá hạn</span><i class="bi bi-exclamation-circle-fill"></i>
+            </div>
+            <div class="kpi-number text-danger">@ViewBag.OverdueCount</div>
+        </a>
+    </div>
+    <div class="col-6 col-md">
+        <a asp-action="MyTasks" asp-route-filter="today"
+           class="kpi-card p-3 @(currentFilter == "today" ? "kpi-active" : "")">
+            <div class="d-flex justify-content-between align-items-center text-warning-emphasis small fw-semibold mb-1">
+                <span>Hạn hôm nay</span><i class="bi bi-clock-fill"></i>
+            </div>
+            <div class="kpi-number text-warning-emphasis">@ViewBag.TodayCount</div>
+        </a>
+    </div>
+    <div class="col-6 col-md">
+        <a asp-action="MyTasks" asp-route-filter="upcoming"
+           class="kpi-card p-3 @(currentFilter == "upcoming" ? "kpi-active" : "")">
+            <div class="d-flex justify-content-between align-items-center text-info-emphasis small fw-semibold mb-1">
+                <span>Sắp tới</span><i class="bi bi-calendar-event-fill"></i>
+            </div>
+            <div class="kpi-number text-info-emphasis">@ViewBag.UpcomingCount</div>
+        </a>
+    </div>
+    <div class="col-12 col-md">
+        <a asp-action="MyTasks" asp-route-filter="done"
+           class="kpi-card p-3 @(currentFilter == "done" ? "kpi-active" : "")">
+            <div class="d-flex justify-content-between align-items-center text-success small fw-semibold mb-1">
+                <span>Hoàn thành</span><i class="bi bi-check2-circle"></i>
+            </div>
+            <div class="kpi-number text-success">@ViewBag.DoneCount</div>
+        </a>
+    </div>
+</div>
+
+<!-- Thanh tìm kiếm & lọc -->
+<div class="filter-bar-card mb-3">
+    <div class="card-body py-2 px-3">
+        <form asp-action="MyTasks" method="get" class="row g-2 align-items-center">
+            <input type="hidden" name="filter" value="@currentFilter" />
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="@keyword" class="form-control border-start-0" placeholder="Tìm tên việc hoặc dự án..." aria-label="Tìm tên việc hoặc dự án" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="projectId" class="form-select form-select-sm" aria-label="Lọc theo dự án">
+                    <option value="">-- Tất cả dự án --</option>
+                    @foreach (var p in projects)
+                    {
+                        <option value="@p.Id" selected="@(selectedProjectId == p.Id)">@p.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="priority" class="form-select form-select-sm" aria-label="Lọc theo độ ưu tiên">
+                    <option value="">-- Mọi ưu tiên --</option>
+                    @foreach (TaskPriority pr in Enum.GetValues(typeof(TaskPriority)))
+                    {
+                        <option value="@pr" selected="@(selectedPriority == pr)">@TaskProjectHelper.GetPriorityLabel(pr)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="hideDone" value="true" id="chkHideDone" checked="@hideDone" />
+                    <label class="form-check-label small" for="chkHideDone">Ẩn việc đã xong</label>
+                </div>
+            </div>
+            <div class="col-auto ms-auto d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i> Lọc</button>
+                <a asp-action="MyTasks" class="btn btn-sm btn-light border">Đặt lại</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+            Không có công việc nào khớp với bộ lọc hiện tại.
+        </div>
+    </div>
+}
+else
+{
+    <!-- GIAO DIỆN MÁY TÍNH (TABLE) -->
+    <div class="card overflow-hidden d-none d-md-block">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Công việc</th>
+                        <th>Dự án</th>
+                        <th>Trạng thái</th>
+                        <th>Ưu tiên</th>
+                        <th class="pe-3">Hạn chót</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var task in Model)
+                    {
+                        bool done = IsDone(task.Column);
+                        bool canEdit = canEditMap.TryGetValue(task.ProjectId, out var editable) && editable;
+                        var cols = task.Project?.Columns.OrderBy(c => c.Position).ToList() ?? new List<BoardColumn>();
+                        var priorityClass = task.Priority switch
+                        {
+                            TaskPriority.Urgent => "bg-danger-subtle text-danger border border-danger-subtle",
+                            TaskPriority.High => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+                            TaskPriority.Medium => "bg-primary-subtle text-primary border border-primary-subtle",
+                            _ => "bg-secondary-subtle text-secondary"
+                        };
+
+                        <tr>
+                            <td class="ps-3">
+                                <a asp-action="Details" asp-route-id="@task.Id"
+                                   class="fw-semibold text-decoration-none @(done ? "text-decoration-line-through text-muted" : "text-dark")">
+                                    @task.Title
+                                </a>
+                                @if (task.Recurrence != RecurrenceRule.None)
+                                {
+                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1" style="font-size: 0.68rem;">
+                                        <i class="bi bi-arrow-repeat"></i> @TaskProjectHelper.GetRecurrenceLabel(task.Recurrence)
+                                    </span>
+                                }
+                                @if (task.TaskLabels.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        @foreach (var tl in task.TaskLabels)
+                                        {
+                                            <span class="badge rounded-pill" style="background-color: @tl.Label?.Color; font-size: 0.68rem;">
+                                                @tl.Label?.Name
+                                            </span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <a asp-controller="Projects" asp-action="Board" asp-route-id="@task.ProjectId" class="fw-medium text-decoration-none">
+                                    @task.Project?.Name
+                                </a>
+                                <div class="small text-muted">@task.Project?.Workspace?.Name</div>
+                            </td>
+                            <td style="min-width: 165px;">
+                                @if (canEdit)
+                                {
+                                    <form asp-action="QuickChangeColumn" method="post">
+                                        <input type="hidden" name="taskId" value="@task.Id" />
+                                        <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                        <select name="columnId" class="form-select form-select-sm" aria-label="Trạng thái công việc @task.Title" onchange="this.form.submit()">
+                                            @foreach (var c in cols)
+                                            {
+                                                <option value="@c.Id" selected="@(task.ColumnId == c.Id)">@c.Name</option>
+                                            }
+                                        </select>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="badge" style="background-color: @(task.Column?.Color ?? "#6c757d");">@task.Column?.Name</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @priorityClass">@TaskProjectHelper.GetPriorityLabel(task.Priority)</span>
+                            </td>
+                            <td class="pe-3">
+                                @if (!task.DueDate.HasValue)
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                                else if (done)
+                                {
+                                    <span class="text-success small fw-medium"><i class="bi bi-check2 me-1"></i>@task.DueDate.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                                else
+                                {
+                                    var diff = (task.DueDate.Value.Date - today).Days;
+                                    if (diff < 0)
+                                    {
+                                        <span class="badge bg-danger">Quá hạn @Math.Abs(diff) ngày (@task.DueDate.Value.ToString("dd/MM"))</span>
+                                    }
+                                    else if (diff == 0)
+                                    {
+                                        <span class="badge bg-warning text-dark">Hôm nay (@task.DueDate.Value.ToString("dd/MM"))</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-dark small">@task.DueDate.Value.ToString("dd/MM/yyyy") <span class="text-muted">(còn @diff ngày)</span></span>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- NOTE: GIAO DIỆN ĐIỆN THOẠI (MOBILE CARD LIST) — Không cần vuốt ngang bảng, hiện đủ Hạn chót & đổi trạng thái 1 chạm -->
+    <div class="d-flex flex-column gap-2 d-md-none">
+        @foreach (var task in Model)
+        {
+            bool done = IsDone(task.Column);
+            bool canEdit = canEditMap.TryGetValue(task.ProjectId, out var editable) && editable;
+            var cols = task.Project?.Columns.OrderBy(c => c.Position).ToList() ?? new List<BoardColumn>();
+            var priorityClass = task.Priority switch
+            {
+                TaskPriority.Urgent => "bg-danger-subtle text-danger border border-danger-subtle",
+                TaskPriority.High => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+                TaskPriority.Medium => "bg-primary-subtle text-primary border border-primary-subtle",
+                _ => "bg-secondary-subtle text-secondary"
+            };
+
+            <div class="card p-3">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <a asp-action="Details" asp-route-id="@task.Id"
+                       class="fw-semibold text-decoration-none text-break @(done ? "text-decoration-line-through text-muted" : "text-dark")">
+                        @task.Title
+                    </a>
+                    <span class="badge @priorityClass flex-shrink-0">@TaskProjectHelper.GetPriorityLabel(task.Priority)</span>
+                </div>
+
+                <div class="small text-muted mb-2">
+                    <i class="bi bi-folder2 me-1"></i>
+                    <a asp-controller="Projects" asp-action="Board" asp-route-id="@task.ProjectId" class="text-decoration-none">@task.Project?.Name</a>
+                    @if (task.Recurrence != RecurrenceRule.None)
+                    {
+                        <span class="ms-2 text-info-emphasis"><i class="bi bi-arrow-repeat"></i> @TaskProjectHelper.GetRecurrenceLabel(task.Recurrence)</span>
+                    }
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
+                    <div style="min-width: 145px;">
+                        @if (canEdit)
+                        {
+                            <form asp-action="QuickChangeColumn" method="post">
+                                <input type="hidden" name="taskId" value="@task.Id" />
+                                <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                <select name="columnId" class="form-select form-select-sm" aria-label="Trạng thái @task.Title" onchange="this.form.submit()">
+                                    @foreach (var c in cols)
+                                    {
+                                        <option value="@c.Id" selected="@(task.ColumnId == c.Id)">@c.Name</option>
+                                    }
+                                </select>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="badge" style="background-color: @(task.Column?.Color ?? "#6c757d");">@task.Column?.Name</span>
+                        }
+                    </div>
+
+                    <div class="text-end">
+                        @if (!task.DueDate.HasValue)
+                        {
+                            <span class="text-muted small">Chưa đặt hạn</span>
+                        }
+                        else if (done)
+                        {
+                            <span class="text-success small fw-semibold"><i class="bi bi-check2"></i> @task.DueDate.Value.ToString("dd/MM")</span>
+                        }
+                        else
+                        {
+                            var diff = (task.DueDate.Value.Date - today).Days;
+                            if (diff < 0)
+                            {
+                                <span class="badge bg-danger">Trễ @Math.Abs(diff) ngày (@task.DueDate.Value.ToString("dd/MM"))</span>
+                            }
+                            else if (diff == 0)
+                            {
+                                <span class="badge bg-warning text-dark">Hôm nay</span>
+                            }
+                            else
+                            {
+                                <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>@task.DueDate.Value.ToString("dd/MM")</span>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

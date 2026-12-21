@@ -1,0 +1,19 @@
+{
+  "name": "TaskFlow — Quản Lý Công Việc Tối Giản",
+  "short_name": "TaskFlow",
+  "description": "Không gian quản lý công việc, kế hoạch & dự án nhóm tối giản, sắc nét.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#071c2c",
+  "theme_color": "#0c3a52",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

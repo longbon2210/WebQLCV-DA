@@ -1,0 +1,27 @@
+﻿@model WebQLCV_DA.Models.Workspace
+@{
+    ViewData["Title"] = "Sửa Workspace";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h3 class="mb-3">Chỉnh sửa Workspace</h3>
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">Tên Workspace</label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Mô tả</label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Quay lại</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

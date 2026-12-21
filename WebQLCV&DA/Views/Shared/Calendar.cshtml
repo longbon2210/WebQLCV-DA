@@ -1,0 +1,617 @@
+@using WebQLCV_DA.Helpers
+@using WebQLCV_DA.Models
+@model CalendarViewModel
+@{
+    ViewData["Title"] = Model.PageTitle;
+    bool isProjectMode = Model.Mode == "project";
+}
+
+<div id="cal-af-token" class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+
+<!-- Header & Thanh chuyển chế độ xem (Kanban / Lịch / Báo cáo) -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        @if (isProjectMode)
+        {
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a asp-controller="Workspaces" asp-action="Index" class="text-decoration-none text-muted">Workspaces</a></li>
+                    <li class="breadcrumb-item"><a asp-controller="Workspaces" asp-action="Details" asp-route-id="@Model.WorkspaceId" class="text-decoration-none text-muted">@Model.WorkspaceName</a></li>
+                    <li class="breadcrumb-item"><a asp-controller="Projects" asp-action="Board" asp-route-id="@Model.ProjectId" class="text-decoration-none text-muted">@Model.ProjectName</a></li>
+                    <li class="breadcrumb-item active fw-semibold">Lịch Deadline</li>
+                </ol>
+            </nav>
+            <h3 class="mb-0 fw-bold">Lịch Deadline: @Model.ProjectName</h3>
+        }
+        else
+        {
+            <h3 class="mb-0 fw-bold">Lịch Deadline của tôi</h3>
+        }
+        <small class="text-muted">@Model.Subtitle</small>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        @if (isProjectMode)
+        {
+            <div class="view-switcher">
+                <a asp-controller="Projects" asp-action="Board" asp-route-id="@Model.ProjectId" class="view-switcher-btn">
+                    <i class="bi bi-kanban"></i><span>Kanban</span>
+                </a>
+                <a asp-controller="Projects" asp-action="Calendar" asp-route-id="@Model.ProjectId" class="view-switcher-btn active">
+                    <i class="bi bi-calendar3"></i><span>Lịch Deadline</span>
+                </a>
+                <a asp-controller="Projects" asp-action="Report" asp-route-id="@Model.ProjectId" class="view-switcher-btn">
+                    <i class="bi bi-bar-chart"></i><span>Báo cáo</span>
+                </a>
+            </div>
+            <a asp-controller="Projects" asp-action="Settings" asp-route-id="@Model.ProjectId" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-gear me-1"></i> Cài đặt
+            </a>
+        }
+        else
+        {
+            <div class="view-switcher">
+                <a asp-controller="Home" asp-action="Index" class="view-switcher-btn">
+                    <i class="bi bi-speedometer2"></i><span>Tổng quan</span>
+                </a>
+                <a asp-controller="Tasks" asp-action="MyTasks" class="view-switcher-btn">
+                    <i class="bi bi-list-check"></i><span>Danh sách</span>
+                </a>
+                <a asp-controller="Tasks" asp-action="Calendar" class="view-switcher-btn active">
+                    <i class="bi bi-calendar3"></i><span>Lịch Deadline</span>
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Thanh Lọc nhanh & Chú thích màu sắc trạng thái -->
+<div class="card mb-3">
+    <div class="card-body py-2 px-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" id="calSearch" class="form-control border-start-0" placeholder="Tìm nhanh tên công việc..." aria-label="Tìm nhanh công việc trên lịch" />
+                </div>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <select id="calPriority" class="form-select form-select-sm" aria-label="Lọc theo độ ưu tiên">
+                    <option value="">Mọi ưu tiên</option>
+                    @foreach (TaskPriority p in Enum.GetValues(typeof(TaskPriority)))
+                    {
+                        <option value="@p">@TaskProjectHelper.GetPriorityLabel(p)</option>
+                    }
+                </select>
+            </div>
+
+            @if (isProjectMode)
+            {
+                <div class="col-6 col-md-2">
+                    <select id="calSecondaryFilter" class="form-select form-select-sm" aria-label="Lọc theo thành viên">
+                        <option value="">Mọi thành viên</option>
+                        @foreach (var opt in Model.AssigneeFilters)
+                        {
+                            <option value="@opt.Value">@opt.Label</option>
+                        }
+                    </select>
+                </div>
+            }
+            else
+            {
+                <div class="col-6 col-md-2">
+                    <select id="calSecondaryFilter" class="form-select form-select-sm" aria-label="Lọc theo dự án">
+                        <option value="">Mọi dự án</option>
+                        @foreach (var opt in Model.ProjectFilters)
+                        {
+                            <option value="@opt.Value">@opt.Label</option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <div class="col-auto">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="calHideDone" />
+                    <label class="form-check-label small" for="calHideDone">Ẩn việc đã xong</label>
+                </div>
+            </div>
+
+            <!-- Chú thích màu sự kiện (Việt hóa 100%) -->
+            <div class="col-12 col-xl-auto ms-xl-auto d-flex flex-wrap gap-2 align-items-center" style="font-size: 0.75rem;">
+                <span class="badge" style="background:#dc2626;">Quá hạn</span>
+                <span class="badge" style="background:#ea580c;">Khẩn cấp</span>
+                <span class="badge" style="background:#d97706;">Cao</span>
+                <span class="badge" style="background:#2563eb;">Trung bình</span>
+                <span class="badge" style="background:#64748b;">Thấp</span>
+                <span class="badge" style="background:#198754;">✓ Hoàn thành</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Khung chính: Lịch FullCalendar + Cột việc chưa gắn ngày -->
+<div class="row g-3">
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-body p-3">
+                <div id="deadlineCalendar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột bên phải: Công việc chưa có ngày bắt đầu / hạn chót -->
+    <div class="col-lg-3">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+                <span class="small"><i class="bi bi-calendar-x me-1 text-muted"></i>Chưa có ngày hạn</span>
+                <span id="unscheduledCount" class="badge bg-secondary-subtle text-secondary">@Model.UnscheduledTasks.Count</span>
+            </div>
+            <div class="card-body p-2" id="unscheduledList" style="max-height: 620px; overflow-y: auto;">
+                @if (!Model.UnscheduledTasks.Any())
+                {
+                    <div class="text-center text-muted small py-4">
+                        Tất cả công việc đều đã có ngày cụ thể.
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2" id="unscheduledItemsWrapper">
+                        @foreach (var u in Model.UnscheduledTasks)
+                        {
+                            <button type="button"
+                                    class="btn btn-light border text-start p-2 unscheduled-item"
+                                    data-task-id="@u.Id"
+                                    data-title="@u.Title"
+                                    data-project-id="@u.ProjectId"
+                                    data-project="@u.ProjectName"
+                                    data-column="@u.ColumnName"
+                                    data-priority="@u.Priority"
+                                    data-priority-label="@TaskProjectHelper.GetPriorityLabel(u.Priority)"
+                                    data-assignee-id="@(u.AssigneeId?.ToString() ?? "")"
+                                    data-assignee="@u.AssigneeName"
+                                    data-can-edit="@(u.CanEdit ? "true" : "false")">
+                                <div class="fw-semibold small text-dark text-truncate">@u.Title</div>
+                                <div class="d-flex justify-content-between align-items-center mt-1" style="font-size: 0.72rem;">
+                                    <span class="text-muted text-truncate">@(isProjectMode ? u.AssigneeName : u.ProjectName)</span>
+                                    <span class="badge bg-primary-subtle text-primary">Gắn ngày</span>
+                                </div>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Xem nhanh & Dời hạn công việc trực tiếp trên Lịch -->
+<div class="modal fade" id="calTaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold text-truncate" id="modalTaskTitle">Chi tiết công việc</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge bg-light text-dark border" id="modalTaskProject"></span>
+                    <span class="badge bg-light text-dark border" id="modalTaskColumn"></span>
+                    <span class="badge" id="modalTaskStatus"></span>
+                    <span class="badge bg-secondary-subtle text-secondary" id="modalTaskPriority"></span>
+                </div>
+
+                <div class="small text-muted mb-2">
+                    <i class="bi bi-person me-1"></i> Người thực hiện: <strong class="text-dark" id="modalTaskAssignee"></strong>
+                </div>
+                <div class="small text-muted mb-3 d-none" id="modalChecklistRow">
+                    <i class="bi bi-check2-square me-1"></i> Tiến độ Checklist: <strong class="text-dark" id="modalTaskChecklist"></strong>
+                </div>
+
+                <div class="p-2 rounded bg-light small text-secondary mb-3 d-none" id="modalTaskDesc" style="white-space: pre-wrap;"></div>
+
+                <div id="modalDateEditor" class="border-top pt-3">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label for="modalStartDate" class="form-label small fw-semibold">Ngày bắt đầu</label>
+                            <input type="date" id="modalStartDate" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-6">
+                            <label for="modalDueDate" class="form-label small fw-semibold">Hạn chót (Due date)</label>
+                            <input type="date" id="modalDueDate" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <div id="modalDateError" class="text-danger small mt-2 d-none"></div>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <a id="modalDetailLink" href="#" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Mở trang chi tiết
+                </a>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" id="btnSaveCalDate" class="btn btn-primary btn-sm">Lưu ngày</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast thông báo nổi góc phải dưới -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+    <div id="calToast" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="polite" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body small" id="calToastBody">Đã cập nhật ngày.</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Đóng"></button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script>
+        (() => {
+            const isProjectMode = @Html.Raw(Json.Serialize(isProjectMode));
+            const allEvents = @Html.Raw(Json.Serialize(Model.Events));
+            const afTokenInput = document.querySelector('#cal-af-token input[name="__RequestVerificationToken"]');
+            const rescheduleUrl = '@Url.Action("Reschedule", "Tasks")';
+
+            const calEl = document.getElementById('deadlineCalendar');
+            const searchEl = document.getElementById('calSearch');
+            const prioEl = document.getElementById('calPriority');
+            const secFilterEl = document.getElementById('calSecondaryFilter');
+            const hideDoneEl = document.getElementById('calHideDone');
+
+            const modalEl = document.getElementById('calTaskModal');
+            const bsModal = modalEl ? new bootstrap.Modal(modalEl) : null;
+            const toastEl = document.getElementById('calToast');
+            const bsToast = toastEl ? new bootstrap.Toast(toastEl, { delay: 2600 }) : null;
+
+            let activeTaskState = null;
+
+            function showToast(msg, isError) {
+                if (!toastEl || !bsToast) return;
+                toastEl.classList.toggle('text-bg-danger', Boolean(isError));
+                toastEl.classList.toggle('text-bg-dark', !isError);
+                document.getElementById('calToastBody').textContent = msg;
+                bsToast.show();
+            }
+
+            // Chuyển đối tượng Date local sang chuỗi yyyy-MM-dd (tránh lệch múi giờ UTC)
+            function toIsoLocal(dateObj) {
+                if (!dateObj) return null;
+                const y = dateObj.getFullYear();
+                const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const d = String(dateObj.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            function addDaysIso(isoStr, days) {
+                if (!isoStr) return null;
+                const parts = isoStr.split('-').map(Number);
+                const dt = new Date(parts[0], parts[1] - 1, parts[2] + days);
+                return toIsoLocal(dt);
+            }
+
+            // Chuyển DTO từ server thành object Event mà FullCalendar đọc được
+            function toFullCalendarEvent(dto) {
+                return {
+                    id: String(dto.id),
+                    title: dto.title,
+                    start: dto.start,
+                    end: dto.end || undefined,
+                    allDay: true,
+                    backgroundColor: dto.color,
+                    borderColor: dto.color,
+                    textColor: '#ffffff',
+                    editable: dto.editable,
+                    extendedProps: dto
+                };
+            }
+
+            function getFilteredEvents() {
+                const kw = (searchEl?.value || '').trim().toLowerCase();
+                const prio = prioEl?.value || '';
+                const sec = secFilterEl?.value || '';
+                const hideDone = Boolean(hideDoneEl?.checked);
+
+                return allEvents.filter(ev => {
+                    if (kw && !ev.rawTitle.toLowerCase().includes(kw)) return false;
+                    if (prio && ev.priority !== prio) return false;
+                    if (hideDone && ev.isDone) return false;
+                    if (sec) {
+                        if (isProjectMode) {
+                            if (sec === 'unassigned' && ev.assigneeId !== null) return false;
+                            if (sec !== 'unassigned' && String(ev.assigneeId || '') !== sec) return false;
+                        } else {
+                            if (String(ev.projectId) !== sec) return false;
+                        }
+                    }
+                    return true;
+                }).map(toFullCalendarEvent);
+            }
+
+            // Gọi API Reschedule lưu thay đổi ngày xuống SQL Server
+            async function persistDates(taskId, startDate, dueDate) {
+                const resp = await fetch(rescheduleUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': afTokenInput ? afTokenInput.value : ''
+                    },
+                    body: JSON.stringify({ taskId, startDate, dueDate })
+                });
+
+                const payload = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                    throw new Error(payload.message || 'Không thể lưu thay đổi ngày.');
+                }
+                return payload;
+            }
+
+            function openTaskModal(props) {
+                activeTaskState = props;
+
+                document.getElementById('modalTaskTitle').textContent = props.rawTitle || props.title || '';
+                document.getElementById('modalTaskProject').textContent = props.projectName || '';
+                document.getElementById('modalTaskColumn').textContent = props.columnName || '';
+                document.getElementById('modalTaskPriority').textContent = props.priorityLabel || props.priority || '';
+                document.getElementById('modalTaskAssignee').textContent = props.assigneeName || 'Chưa giao';
+
+                const statusBadge = document.getElementById('modalTaskStatus');
+                statusBadge.textContent = props.statusLabel || 'Đang thực hiện';
+                statusBadge.style.backgroundColor = props.color || '#2563eb';
+                statusBadge.style.color = '#ffffff';
+
+                const checklistRow = document.getElementById('modalChecklistRow');
+                if (props.subtaskTotal > 0) {
+                    document.getElementById('modalTaskChecklist').textContent = `${props.subtaskDone}/${props.subtaskTotal} bước`;
+                    checklistRow.classList.remove('d-none');
+                } else {
+                    checklistRow.classList.add('d-none');
+                }
+
+                const descEl = document.getElementById('modalTaskDesc');
+                if (props.description && props.description.trim()) {
+                    descEl.textContent = props.description;
+                    descEl.classList.remove('d-none');
+                } else {
+                    descEl.classList.add('d-none');
+                }
+
+                const startInput = document.getElementById('modalStartDate');
+                const dueInput = document.getElementById('modalDueDate');
+                startInput.value = props.startDateText || '';
+                dueInput.value = props.dueDateText || '';
+                startInput.disabled = !props.editable;
+                dueInput.disabled = !props.editable;
+
+                const saveBtn = document.getElementById('btnSaveCalDate');
+                saveBtn.classList.toggle('d-none', !props.editable);
+
+                document.getElementById('modalDateError').classList.add('d-none');
+                document.getElementById('modalDetailLink').href = `/Tasks/Details/${props.id}`;
+
+                bsModal?.show();
+            }
+
+            const calendar = new FullCalendar.Calendar(calEl, {
+                initialView: 'dayGridMonth',
+                locale: 'vi',
+                now: '@TaskProjectHelper.TodayVietnam().ToString("yyyy-MM-dd")',
+                firstDay: 1, // Thứ 2 đầu tuần
+                height: 'auto',
+                dayMaxEvents: 3,
+                moreLinkText: n => `+${n} việc nữa`,
+                allDayText: 'Cả ngày',
+                navLinks: false,
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,dayGridWeek,listMonth'
+                },
+                buttonText: {
+                    today: 'Hôm nay',
+                    month: 'Tháng',
+                    week: 'Tuần',
+                    list: 'Danh sách'
+                },
+                noEventsText: 'Không có công việc nào trong khoảng thời gian này.',
+                events: getFilteredEvents(),
+
+                // Bấm vào thanh sự kiện trên Lịch để xem nhanh hoặc đổi ngày
+                eventClick(info) {
+                    info.jsEvent.preventDefault();
+                    openTaskModal(info.event.extendedProps);
+                },
+
+                // Kéo thả công việc sang ngày khác
+                async eventDrop(info) {
+                    const dto = info.event.extendedProps;
+                    const droppedStart = toIsoLocal(info.event.start);
+                    const droppedEndExclusive = toIsoLocal(info.event.end);
+                    const droppedDue = droppedEndExclusive ? addDaysIso(droppedEndExclusive, -1) : droppedStart;
+
+                    // Giữ nguyên việc chỉ dùng StartDate hay chỉ dùng DueDate như trước khi kéo
+                    let nextStart = dto.hadStartDate ? droppedStart : null;
+                    let nextDue = dto.hadDueDate ? droppedDue : null;
+                    if (!dto.hadStartDate && !dto.hadDueDate) {
+                        nextDue = droppedStart;
+                    }
+
+                    try {
+                        const res = await persistDates(dto.id, nextStart, nextDue);
+                        dto.startDateText = res.startDate;
+                        dto.dueDateText = res.dueDate;
+                        dto.hadStartDate = Boolean(res.startDate);
+                        dto.hadDueDate = Boolean(res.dueDate);
+                        dto.start = nextStart || nextDue;
+                        dto.end = (nextStart && nextDue && nextDue > nextStart) ? addDaysIso(nextDue, 1) : null;
+                        dto.color = res.color;
+                        dto.statusLabel = res.statusLabel;
+
+                        info.event.setProp('backgroundColor', res.color);
+                        info.event.setProp('borderColor', res.color);
+                        showToast('Đã cập nhật ngày hạn công việc.');
+                    } catch (err) {
+                        info.revert();
+                        showToast(err.message, true);
+                    }
+                },
+
+                // Kéo dài/thu ngắn thanh thời gian StartDate -> DueDate trực tiếp trên Lịch
+                async eventResize(info) {
+                    const dto = info.event.extendedProps;
+                    const newStart = toIsoLocal(info.event.start);
+                    const endExcl = toIsoLocal(info.event.end);
+                    const newDue = endExcl ? addDaysIso(endExcl, -1) : newStart;
+
+                    try {
+                        const res = await persistDates(dto.id, newStart, newDue);
+                        dto.startDateText = res.startDate;
+                        dto.dueDateText = res.dueDate;
+                        dto.hadStartDate = Boolean(res.startDate);
+                        dto.hadDueDate = Boolean(res.dueDate);
+                        dto.start = newStart;
+                        dto.end = newDue > newStart ? addDaysIso(newDue, 1) : null;
+                        dto.color = res.color;
+                        dto.statusLabel = res.statusLabel;
+
+                        info.event.setProp('backgroundColor', res.color);
+                        info.event.setProp('borderColor', res.color);
+                        showToast('Đã cập nhật khoảng thời gian công việc.');
+                    } catch (err) {
+                        info.revert();
+                        showToast(err.message, true);
+                    }
+                }
+            });
+
+            calendar.render();
+
+            function refreshCalendar() {
+                calendar.removeAllEvents();
+                calendar.addEventSource(getFilteredEvents());
+            }
+
+            [searchEl, prioEl, secFilterEl, hideDoneEl].forEach(el => {
+                el?.addEventListener('input', refreshCalendar);
+                el?.addEventListener('change', refreshCalendar);
+            });
+
+            // Click vào các việc "Chưa có ngày hạn" bên phải để mở Modal gắn ngày
+            document.querySelectorAll('.unscheduled-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    openTaskModal({
+                        id: Number(btn.dataset.taskId),
+                        rawTitle: btn.dataset.title,
+                        title: btn.dataset.title,
+                        projectId: Number(btn.dataset.projectId || 0),
+                        projectName: btn.dataset.project,
+                        columnName: btn.dataset.column,
+                        priority: btn.dataset.priority,
+                        priorityLabel: btn.dataset.priorityLabel,
+                        assigneeId: btn.dataset.assigneeId ? Number(btn.dataset.assigneeId) : null,
+                        assigneeName: btn.dataset.assignee,
+                        statusLabel: 'Chưa gắn ngày',
+                        color: '#64748b',
+                        description: '',
+                        startDateText: '',
+                        dueDateText: '',
+                        hadStartDate: false,
+                        hadDueDate: false,
+                        editable: btn.dataset.canEdit === 'true',
+                        subtaskDone: 0,
+                        subtaskTotal: 0,
+                        fromUnscheduled: true
+                    });
+                });
+            });
+
+            // Nút "Lưu ngày" bên trong Modal (áp dụng cho cả Task đang trên Lịch lẫn Task chưa gắn ngày)
+            document.getElementById('btnSaveCalDate')?.addEventListener('click', async () => {
+                if (!activeTaskState) return;
+                const startVal = document.getElementById('modalStartDate').value || null;
+                const dueVal = document.getElementById('modalDueDate').value || null;
+                const errBox = document.getElementById('modalDateError');
+
+                if (startVal && dueVal && dueVal < startVal) {
+                    errBox.textContent = 'Hạn chót phải lớn hơn hoặc bằng ngày bắt đầu.';
+                    errBox.classList.remove('d-none');
+                    return;
+                }
+
+                try {
+                    const res = await persistDates(activeTaskState.id, startVal, dueVal);
+
+                    // Cập nhật lại mảng sự kiện trong bộ nhớ và vẽ lại Lịch ngay lập tức
+                    const idx = allEvents.findIndex(e => e.id === activeTaskState.id);
+                    if (!res.startDate && !res.dueDate) {
+                        if (idx !== -1) allEvents.splice(idx, 1);
+                    } else {
+                        const effStart = res.startDate || res.dueDate;
+                        const effEnd = (res.startDate && res.dueDate && res.dueDate > res.startDate)
+                            ? addDaysIso(res.dueDate, 1)
+                            : null;
+
+                        if (idx !== -1) {
+                            Object.assign(allEvents[idx], {
+                                start: effStart,
+                                end: effEnd,
+                                startDateText: res.startDate,
+                                dueDateText: res.dueDate,
+                                hadStartDate: Boolean(res.startDate),
+                                hadDueDate: Boolean(res.dueDate),
+                                color: res.color,
+                                statusLabel: res.statusLabel
+                            });
+                        } else {
+                            // Nếu trước đó nằm ở danh sách "Chưa có ngày hạn", đưa lên Lịch và gỡ khỏi sidebar phải
+                            allEvents.push({
+                                id: activeTaskState.id,
+                                title: activeTaskState.rawTitle,
+                                rawTitle: activeTaskState.rawTitle,
+                                start: effStart,
+                                end: effEnd,
+                                color: res.color,
+                                editable: activeTaskState.editable,
+                                projectId: activeTaskState.projectId || 0,
+                                projectName: activeTaskState.projectName,
+                                columnName: activeTaskState.columnName,
+                                priority: activeTaskState.priority,
+                                statusLabel: res.statusLabel,
+                                assigneeId: activeTaskState.assigneeId || null,
+                                assigneeName: activeTaskState.assigneeName,
+                                description: activeTaskState.description || '',
+                                startDateText: res.startDate,
+                                dueDateText: res.dueDate,
+                                hadStartDate: Boolean(res.startDate),
+                                hadDueDate: Boolean(res.dueDate),
+                                isDone: false,
+                                subtaskDone: activeTaskState.subtaskDone || 0,
+                                subtaskTotal: activeTaskState.subtaskTotal || 0
+                            });
+
+                            const unschedBtn = document.querySelector(`.unscheduled-item[data-task-id="${activeTaskState.id}"]`);
+                            if (unschedBtn) {
+                                unschedBtn.remove();
+                                const countBadge = document.getElementById('unscheduledCount');
+                                if (countBadge) countBadge.textContent = String(Math.max(0, Number(countBadge.textContent) - 1));
+                            }
+                        }
+                    }
+
+                    refreshCalendar();
+                    bsModal?.hide();
+                    showToast('Đã lưu ngày cho công việc.');
+                } catch (err) {
+                    errBox.textContent = err.message;
+                    errBox.classList.remove('d-none');
+                }
+            });
+        })();
+    </script>
+}

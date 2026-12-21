@@ -1,0 +1,24 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Đã xảy ra lỗi";
+}
+
+<div class="d-flex justify-content-center align-items-center py-5">
+    <div class="card shadow-sm text-center p-4 p-md-5" style="max-width: 500px; width: 100%;">
+        <div class="mb-3">
+            <i class="bi bi-exclamation-octagon text-danger" style="font-size: 3rem;"></i>
+        </div>
+        <h4 class="fw-bold mb-2">Rất tiếc, đã xảy ra sự cố</h4>
+        <p class="text-muted small mb-3">
+            Hệ thống gặp lỗi ngoài ý muốn trong quá trình xử lý yêu cầu của bạn. Vui lòng thử lại sau giây lát.
+        </p>
+        @if (Model.ShowRequestId)
+        {
+            <div class="small text-muted mb-4">Mã tra cứu: <code>@Model.RequestId</code></div>
+        }
+        <div class="d-flex justify-content-center gap-2">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-sm px-3">Về trang Tổng quan</a>
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="history.back()">&larr; Quay lại</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,23 @@
+## Visual Studio / .NET
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Bb]uild/
+*.log
+*.cache
+
+## Secrets / Local config
+WebQLCV&DA/appsettings.json
+*.secrets.json
+
+## OS
+Thumbs.db
+.DS_Store

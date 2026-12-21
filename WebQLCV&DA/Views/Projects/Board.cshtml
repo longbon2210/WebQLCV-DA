@@ -1,0 +1,631 @@
+@using System.Security.Claims
+@using WebQLCV_DA.Helpers
+@using WebQLCV_DA.Models
+@model Project
+@{
+    ViewData["Title"] = Model.Name + " - Kanban";
+    var role = (ProjectRole)ViewBag.EffectiveRole;
+    bool isPM = role == ProjectRole.PM;
+    bool canEdit = role != ProjectRole.Viewer;
+    var orderedCols = Model.Columns.OrderBy(c => c.Position).ToList();
+    var allTasks = ViewBag.Tasks as List<TaskItem> ?? new List<TaskItem>();
+    var labels = ViewBag.Labels as List<Label> ?? new List<Label>();
+    var currentUserIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    var todayVn = TaskProjectHelper.TodayVietnam();
+    var assigneesOnBoard = ViewBag.BoardMembers as List<User> ?? allTasks
+        .Where(t => t.Assignee != null)
+        .Select(t => t.Assignee!)
+        .DistinctBy(u => u.Id)
+        .OrderBy(u => u.FullName)
+        .ToList();
+}
+
+<div id="af-container" class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+
+<!-- Header Dự án -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item">
+                    <a asp-controller="Workspaces" asp-action="Index" class="text-decoration-none text-muted">Không gian nhóm</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a asp-controller="Workspaces" asp-action="Details" asp-route-id="@Model.WorkspaceId" class="text-decoration-none text-muted">@Model.Workspace?.Name</a>
+                </li>
+                <li class="breadcrumb-item active fw-semibold">@Model.Name</li>
+            </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h3 class="mb-0 fw-bold">@Model.Name</h3>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@TaskProjectHelper.GetProjectRoleLabel(role)</span>
+            <span class="badge bg-light text-muted border">@allTasks.Count công việc</span>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <div class="view-switcher">
+            <a asp-action="Board" asp-route-id="@Model.Id" class="view-switcher-btn active">
+                <i class="bi bi-kanban"></i><span>Kanban</span>
+            </a>
+            <a asp-action="Calendar" asp-route-id="@Model.Id" class="view-switcher-btn">
+                <i class="bi bi-calendar3"></i><span>Lịch Deadline</span>
+            </a>
+            <a asp-action="Report" asp-route-id="@Model.Id" class="view-switcher-btn">
+                <i class="bi bi-bar-chart"></i><span>Báo cáo</span>
+            </a>
+        </div>
+
+        @if (canEdit)
+        {
+            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#labelsModal">
+                <i class="bi bi-tags me-1"></i> Nhãn (@labels.Count)
+            </button>
+        }
+        <a asp-action="Settings" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-gear me-1"></i> Cài đặt &amp; Chia sẻ
+        </a>
+    </div>
+</div>
+
+<!-- Thanh Tìm kiếm & Lọc tức thì -->
+<div class="card mb-3">
+    <div class="card-body py-2 px-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" id="filterSearch" class="form-control border-start-0" placeholder="Tìm nhanh tên công việc..." aria-label="Tìm nhanh tên công việc" />
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <select id="filterPriority" class="form-select form-select-sm" aria-label="Lọc theo độ ưu tiên">
+                    <option value="">Mọi ưu tiên</option>
+                    @foreach (TaskPriority p in Enum.GetValues(typeof(TaskPriority)))
+                    {
+                        <option value="@p">@TaskProjectHelper.GetPriorityLabel(p)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <select id="filterAssignee" class="form-select form-select-sm" aria-label="Lọc theo thành viên">
+                    <option value="">Mọi thành viên</option>
+                    <option value="unassigned">Chưa giao việc</option>
+                    @foreach (var u in assigneesOnBoard)
+                    {
+                        <option value="@u.Id">@u.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <select id="filterLabel" class="form-select form-select-sm" aria-label="Lọc theo nhãn">
+                    <option value="">Mọi nhãn</option>
+                    @foreach (var lbl in labels)
+                    {
+                        <option value="@lbl.Id">@lbl.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-auto d-flex gap-2 ms-auto">
+                <button type="button" id="btnOnlyMine" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-person-check me-1"></i> Việc của tôi
+                </button>
+                <button type="button" id="btnResetFilter" class="btn btn-sm btn-light border d-none">
+                    <i class="bi bi-x-lg"></i> Xóa lọc
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Bảng Kanban -->
+<div class="kanban-wrapper">
+    @for (int i = 0; i < orderedCols.Count; i++)
+    {
+        var col = orderedCols[i];
+        var colTasks = allTasks.Where(t => t.ColumnId == col.Id).OrderBy(t => t.Position).ToList();
+        bool isDoneCol = TaskProjectHelper.IsDoneColumn(col);
+
+        <div class="kanban-column" style="border-top: 3px solid @col.Color;">
+            <div class="kanban-col-header">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="col-dot" style="background-color: @col.Color;"></span>
+                    <strong class="text-truncate">@col.Name</strong>
+                    @if (isDoneCol)
+                    {
+                        <i class="bi bi-check-circle-fill text-success small" title="Cột đánh dấu công việc Đã hoàn thành"></i>
+                    }
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary task-count">@colTasks.Count</span>
+                </div>
+
+                @if (isPM)
+                {
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-light border-0 px-2 py-0" type="button" data-bs-toggle="dropdown" title="Tùy chọn cột">
+                            <i class="bi bi-three-dots"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li>
+                                <button type="button" class="dropdown-item btn-edit-col"
+                                        data-bs-toggle="modal" data-bs-target="#renameColModal"
+                                        data-col-id="@col.Id"
+                                        data-col-name="@col.Name"
+                                        data-col-color="@col.Color"
+                                        data-col-done="@(isDoneCol ? "true" : "false")">
+                                    <i class="bi bi-pencil me-2"></i> Sửa tên, màu &amp; trạng thái xong
+                                </button>
+                            </li>
+                            @if (i > 0)
+                            {
+                                <li>
+                                    <form asp-action="MoveColumn" method="post">
+                                        <input type="hidden" name="projectId" value="@Model.Id" />
+                                        <input type="hidden" name="columnId" value="@col.Id" />
+                                        <input type="hidden" name="direction" value="left" />
+                                        <button type="submit" class="dropdown-item">
+                                            <i class="bi bi-arrow-left me-2"></i> Đẩy sang trái
+                                        </button>
+                                    </form>
+                                </li>
+                            }
+                            @if (i < orderedCols.Count - 1)
+                            {
+                                <li>
+                                    <form asp-action="MoveColumn" method="post">
+                                        <input type="hidden" name="projectId" value="@Model.Id" />
+                                        <input type="hidden" name="columnId" value="@col.Id" />
+                                        <input type="hidden" name="direction" value="right" />
+                                        <button type="submit" class="dropdown-item">
+                                            <i class="bi bi-arrow-right me-2"></i> Đẩy sang phải
+                                        </button>
+                                    </form>
+                                </li>
+                            }
+                            <li><hr class="dropdown-divider" /></li>
+                            <li>
+                                <form asp-action="DeleteColumn" method="post" onsubmit="return confirm('Xóa cột @col.Name?');">
+                                    <input type="hidden" name="projectId" value="@Model.Id" />
+                                    <input type="hidden" name="columnId" value="@col.Id" />
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-trash me-2"></i> Xóa cột
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                }
+            </div>
+
+            <div class="kanban-col-body">
+                <div class="task-list d-flex flex-column gap-2" data-column-id="@col.Id" style="min-height: 45px;">
+                    @foreach (var task in colTasks)
+                    {
+                        var priorityBadge = task.Priority switch
+                        {
+                            TaskPriority.Urgent => "bg-danger-subtle text-danger border border-danger-subtle",
+                            TaskPriority.High => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+                            TaskPriority.Medium => "bg-primary-subtle text-primary border border-primary-subtle",
+                            _ => "bg-secondary-subtle text-secondary"
+                        };
+                        bool isOverdue = !isDoneCol && task.DueDate.HasValue && task.DueDate.Value.Date < todayVn;
+                        bool isToday = !isDoneCol && task.DueDate.HasValue && task.DueDate.Value.Date == todayVn;
+                        var labelIdsCsv = "," + string.Join(",", task.TaskLabels.Select(tl => tl.LabelId)) + ",";
+                        var assigneeInitial = task.Assignee != null && !string.IsNullOrWhiteSpace(task.Assignee.FullName)
+                            ? task.Assignee.FullName.Trim()[0].ToString().ToUpper()
+                            : "";
+
+                        <div class="task-card priority-@task.Priority"
+                             data-task-id="@task.Id"
+                             data-title="@task.Title.ToLower()"
+                             data-priority="@task.Priority"
+                             data-assignee-id="@(task.AssigneeId?.ToString() ?? "unassigned")"
+                             data-labels="@labelIdsCsv"
+                             style="cursor: @(canEdit ? "grab" : "pointer");">
+
+                            @if (task.TaskLabels.Any())
+                            {
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    @foreach (var tl in task.TaskLabels)
+                                    {
+                                        <span class="badge rounded-pill" style="background-color: @tl.Label?.Color; font-size: 0.68rem;">
+                                            @tl.Label?.Name
+                                        </span>
+                                    }
+                                </div>
+                            }
+
+                            <!-- NOTE: Bấm vào tiêu đề mở Offcanvas trượt ngang sửa ngay trên Kanban -->
+                            <a asp-controller="Tasks" asp-action="Details" asp-route-id="@task.Id"
+                               data-drawer-task-id="@task.Id"
+                               data-drawer-title="@task.Title"
+                               class="task-card-title mb-2 btn-open-task-drawer @(isDoneCol ? "text-decoration-line-through text-muted" : "")">
+                                @task.Title
+                            </a>
+
+                            @if (task.Subtasks.Any())
+                            {
+                                int pct = task.Subtasks.Count(s => s.IsDone) * 100 / task.Subtasks.Count;
+                                <div class="progress mb-2" style="height: 4px; border-radius: 99px;" title="Tiến độ Checklist: @pct%">
+                                    <div class="progress-bar @(pct == 100 ? "bg-success" : "bg-primary")" style="width: @pct%"></div>
+                                </div>
+                            }
+
+                            @if (task.ActualCost.HasValue || task.EstimatedCost.HasValue)
+                            {
+                                <div class="small text-success fw-semibold mb-1" style="font-size: 0.74rem;">
+                                    <i class="bi bi-cash-coin me-1"></i>@TaskProjectHelper.FormatVnd(task.ActualCost ?? task.EstimatedCost)
+                                </div>
+                            }
+
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mt-2 pt-2 border-top border-light-subtle">
+                                <div class="d-flex gap-1 align-items-center flex-wrap">
+                                    <span class="badge @priorityBadge" style="font-size: 0.68rem;">@TaskProjectHelper.GetPriorityLabel(task.Priority)</span>
+
+                                    @if (task.Recurrence != RecurrenceRule.None)
+                                    {
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.68rem;" title="Công việc lặp lại: @TaskProjectHelper.GetRecurrenceLabel(task.Recurrence)">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </span>
+                                    }
+                                    @if (task.Subtasks.Any())
+                                    {
+                                        int subDone = task.Subtasks.Count(s => s.IsDone);
+                                        int subTotal = task.Subtasks.Count;
+                                        var subClass = subDone == subTotal ? "bg-success-subtle text-success border border-success-subtle" : "bg-light text-muted border";
+                                        <span class="badge @subClass" style="font-size: 0.68rem;" title="Checklist việc con">
+                                            <i class="bi bi-check2-square me-1"></i>@subDone/@subTotal
+                                        </span>
+                                    }
+                                    @if (task.Attachments.Any())
+                                    {
+                                        <span class="badge bg-light text-muted border" style="font-size: 0.68rem;" title="Tệp đính kèm">
+                                            <i class="bi bi-paperclip"></i> @task.Attachments.Count
+                                        </span>
+                                    }
+                                    @if (task.Comments.Any())
+                                    {
+                                        <span class="badge bg-light text-muted border" style="font-size: 0.68rem;" title="Bình luận">
+                                            <i class="bi bi-chat"></i> @task.Comments.Count
+                                        </span>
+                                    }
+                                    @if (task.DueDate.HasValue)
+                                    {
+                                        var dateClass = isOverdue ? "bg-danger text-white" : (isToday ? "bg-warning text-dark" : "bg-light text-muted border");
+                                        <span class="badge @dateClass" style="font-size: 0.68rem;">
+                                            <i class="bi bi-calendar3 me-1"></i>@task.DueDate.Value.ToString("dd/MM")
+                                        </span>
+                                    }
+                                </div>
+
+                                @if (task.Assignee != null)
+                                {
+                                    <span class="d-inline-flex align-items-center gap-1 small text-muted" title="Người làm: @task.Assignee.FullName">
+                                        <span class="avatar-circle avatar-circle-sm">@assigneeInitial</span>
+                                        <span class="text-truncate" style="max-width: 90px; font-size: 0.75rem;">@task.Assignee.FullName</span>
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (canEdit)
+                {
+                    <div class="mt-2">
+                        <button type="button" class="btn btn-sm btn-light w-100 text-start text-muted border-0 btn-show-quick-add"
+                                onclick="this.classList.add('d-none'); const f = this.nextElementSibling; f.classList.remove('d-none'); f.querySelector('input[name=title]').focus();">
+                            <i class="bi bi-plus-lg me-1"></i> Thêm công việc
+                        </button>
+                        <form asp-controller="Tasks" asp-action="QuickCreate" method="post" class="d-none">
+                            <input type="hidden" name="projectId" value="@Model.Id" />
+                            <input type="hidden" name="columnId" value="@col.Id" />
+                            <input type="text" name="title" class="form-control form-control-sm mb-2" placeholder="Nhập tiêu đề việc..." aria-label="Tiêu đề công việc mới" required />
+                            <div class="d-flex gap-1">
+                                <button type="submit" class="btn btn-sm btn-primary">Thêm</button>
+                                <button type="button" class="btn btn-sm btn-light border"
+                                        onclick="const f = this.closest('form'); f.classList.add('d-none'); f.previousElementSibling.classList.remove('d-none');">
+                                    Hủy
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (isPM)
+    {
+        <div class="flex-shrink-0" style="width: 285px;">
+            <div class="add-column-card p-3">
+                <h6 class="fw-semibold mb-2 text-muted"><i class="bi bi-plus-square me-1"></i> Thêm cột mới</h6>
+                <form asp-action="AddColumn" method="post">
+                    <input type="hidden" name="projectId" value="@Model.Id" />
+                    <div class="mb-2">
+                        <input type="text" name="name" class="form-control form-control-sm" placeholder="VD: Đã giao &amp; Thu tiền" aria-label="Tên cột mới" required />
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="isCompletedColumn" value="true" id="addColCompleted" />
+                        <label class="form-check-label small text-muted" for="addColCompleted">
+                            Tính việc ở cột này là <strong>Đã xong</strong>
+                        </label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <input type="color" name="color" value="#4f46e5" class="form-control form-control-color form-control-sm" title="Chọn màu cột" aria-label="Màu cột mới" />
+                        <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Tạo cột</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Offcanvas Trượt Ngang Sửa Chi Tiết Task Ngay Trên Bảng Kanban (Không mất mạch nhìn) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="kanbanTaskDrawer" style="width: 680px; max-width: 100vw;">
+    <div class="offcanvas-header border-bottom py-2">
+        <h6 class="offcanvas-title fw-bold text-truncate" id="kanbanDrawerTitle">Chi tiết công việc</h6>
+        <div class="d-flex align-items-center gap-2">
+            <a id="kanbanDrawerFullLink" href="#" class="btn btn-sm btn-light border" title="Mở trang chi tiết đầy đủ">
+                <i class="bi bi-box-arrow-up-right"></i>
+            </a>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+        </div>
+    </div>
+    <div class="offcanvas-body p-0">
+        <iframe id="kanbanDrawerFrame" title="Chi tiết công việc" style="width: 100%; height: 100%; border: 0;"></iframe>
+    </div>
+</div>
+
+<!-- Modal Đổi tên, Màu & Trạng thái Hoàn thành của cột -->
+@if (isPM)
+{
+    <div class="modal fade" id="renameColModal" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="RenameColumn" method="post">
+                    <div class="modal-header py-2">
+                        <h6 class="modal-title fw-bold">Chỉnh sửa cột</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="projectId" value="@Model.Id" />
+                        <input type="hidden" name="columnId" id="modalColId" />
+                        <div class="mb-2">
+                            <label for="modalColName" class="form-label small fw-semibold">Tên cột</label>
+                            <input type="text" name="name" id="modalColName" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="mb-3">
+                            <label for="modalColColor" class="form-label small fw-semibold">Màu nhận diện</label>
+                            <input type="color" name="color" id="modalColColor" class="form-control form-control-color form-control-sm w-100" />
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="isCompletedColumn" value="true" id="modalColDone" />
+                            <label class="form-check-label small" for="modalColDone">
+                                Cột này đánh dấu công việc <strong>Đã hoàn thành</strong> (không báo quá hạn)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer py-2">
+                        <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-sm btn-primary">Lưu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Modal Quản lý Nhãn -->
+<div class="modal fade" id="labelsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-tags me-2"></i>Quản lý Nhãn (Labels)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form asp-controller="Tasks" asp-action="CreateLabel" method="post" class="row g-2 mb-3">
+                    <input type="hidden" name="projectId" value="@Model.Id" />
+                    <div class="col">
+                        <input type="text" name="name" class="form-control form-control-sm" placeholder="Tên nhãn (VD: Gấp, Hóa đơn, Giao hàng)" aria-label="Tên nhãn mới" required />
+                    </div>
+                    <div class="col-auto">
+                        <input type="color" name="color" value="#ef4444" class="form-control form-control-color form-control-sm" aria-label="Màu nhãn mới" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-sm btn-primary">+ Tạo nhãn</button>
+                    </div>
+                </form>
+
+                @if (!labels.Any())
+                {
+                    <p class="text-muted small mb-0 text-center py-3">Chưa có nhãn nào trong dự án.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var lbl in labels)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span class="badge rounded-pill px-3 py-1" style="background-color: @lbl.Color;">@lbl.Name</span>
+                                @if (isPM)
+                                {
+                                    <form asp-controller="Tasks" asp-action="DeleteLabel" method="post" onsubmit="return confirm('Xóa nhãn @lbl.Name?');">
+                                        <input type="hidden" name="projectId" value="@Model.Id" />
+                                        <input type="hidden" name="labelId" value="@lbl.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">Xóa</button>
+                                    </form>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // 1. Nạp dữ liệu vào Modal Sửa cột (kèm cờ IsCompletedColumn)
+            document.querySelectorAll('.btn-edit-col').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('modalColId').value = btn.dataset.colId;
+                    document.getElementById('modalColName').value = btn.dataset.colName;
+                    document.getElementById('modalColColor').value = btn.dataset.colColor;
+                    document.getElementById('modalColDone').checked = btn.dataset.colDone === 'true';
+                });
+            });
+
+            // 2. Mở Offcanvas Drawer trượt ngang khi bấm vào thẻ Task trên Kanban
+            const drawerEl = document.getElementById('kanbanTaskDrawer');
+            const drawerFrame = document.getElementById('kanbanDrawerFrame');
+            const drawerTitle = document.getElementById('kanbanDrawerTitle');
+            const drawerFullLink = document.getElementById('kanbanDrawerFullLink');
+
+            if (drawerEl && drawerFrame) {
+                const bsDrawer = new bootstrap.Offcanvas(drawerEl);
+                document.querySelectorAll('.btn-open-task-drawer').forEach(link => {
+                    link.addEventListener('click', function (e) {
+                        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                        e.preventDefault();
+                        const tid = this.dataset.drawerTaskId;
+                        drawerTitle.textContent = this.dataset.drawerTitle || 'Chi tiết công việc';
+                        drawerFullLink.href = `/Tasks/Details/${tid}`;
+                        drawerFrame.src = `/Tasks/Details/${tid}?modal=true`;
+                        bsDrawer.show();
+                    });
+                });
+            }
+
+            // 3. Bộ lọc tức thì trên Board
+            const currentUserId = '@currentUserIdStr';
+            const searchEl = document.getElementById('filterSearch');
+            const priorityEl = document.getElementById('filterPriority');
+            const assigneeEl = document.getElementById('filterAssignee');
+            const labelEl = document.getElementById('filterLabel');
+            const btnOnlyMine = document.getElementById('btnOnlyMine');
+            const btnReset = document.getElementById('btnResetFilter');
+
+            function updateCounts() {
+                document.querySelectorAll('.kanban-column').forEach(col => {
+                    const visibleCount = col.querySelectorAll('.task-card:not(.d-none)').length;
+                    const badge = col.querySelector('.task-count');
+                    if (badge) badge.textContent = visibleCount;
+                });
+            }
+
+            function applyFilters() {
+                const q = searchEl.value.trim().toLowerCase();
+                const pr = priorityEl.value;
+                const asg = assigneeEl.value;
+                const lbl = labelEl.value;
+
+                const hasFilter = q || pr || asg || lbl;
+                btnReset.classList.toggle('d-none', !hasFilter);
+                btnOnlyMine.classList.toggle('active', asg === currentUserId && currentUserId !== '');
+
+                document.querySelectorAll('.task-card').forEach(card => {
+                    const matchText = !q || card.dataset.title.includes(q);
+                    const matchPr = !pr || card.dataset.priority === pr;
+                    const matchAsg = !asg || card.dataset.assigneeId === asg;
+                    const matchLbl = !lbl || card.dataset.labels.includes(',' + lbl + ',');
+                    card.classList.toggle('d-none', !(matchText && matchPr && matchAsg && matchLbl));
+                });
+
+                updateCounts();
+            }
+
+            [searchEl, priorityEl, assigneeEl, labelEl].forEach(el => {
+                el.addEventListener('input', applyFilters);
+                el.addEventListener('change', applyFilters);
+            });
+
+            btnOnlyMine.addEventListener('click', () => {
+                if (!currentUserId) return;
+                const hasCurrentUserOption = Array.from(assigneeEl.options).some(opt => opt.value === currentUserId);
+                if (!hasCurrentUserOption) {
+                    const fallbackOpt = document.createElement('option');
+                    fallbackOpt.value = currentUserId;
+                    fallbackOpt.textContent = 'Việc của tôi';
+                    assigneeEl.appendChild(fallbackOpt);
+                }
+                assigneeEl.value = (assigneeEl.value === currentUserId) ? '' : currentUserId;
+                applyFilters();
+            });
+
+            btnReset.addEventListener('click', () => {
+                searchEl.value = '';
+                priorityEl.value = '';
+                assigneeEl.value = '';
+                labelEl.value = '';
+                applyFilters();
+            });
+
+            // 4. Kéo-thả SortableJS (tự reload nếu việc lặp lại vừa tự sinh kỳ mới)
+            @if (canEdit)
+            {
+                <text>
+                const token = document.querySelector('#af-container input[name="__RequestVerificationToken"]').value;
+                const moveUrl = '@Url.Action("Move", "Tasks")';
+
+                document.querySelectorAll('.task-list').forEach(listEl => {
+                    new Sortable(listEl, {
+                        group: 'kanban-tasks',
+                        animation: 150,
+                        ghostClass: 'sortable-ghost',
+                        chosenClass: 'sortable-chosen',
+                        onEnd: async function (evt) {
+                            const taskId = Number(evt.item.dataset.taskId);
+                            const targetColumnId = Number(evt.to.dataset.columnId);
+                            const orderedTaskIds = Array.from(evt.to.querySelectorAll('.task-card'))
+                                .map(el => Number(el.dataset.taskId));
+
+                            updateCounts();
+
+                            const res = await fetch(moveUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'RequestVerificationToken': token
+                                },
+                                body: JSON.stringify({ taskId, targetColumnId, orderedTaskIds })
+                            });
+
+                            if (!res.ok) {
+                                alert('Không thể lưu vị trí công việc, trang sẽ tải lại.');
+                                location.reload();
+                                return;
+                            }
+
+                            const data = await res.json().catch(() => ({}));
+                            if (data.spawnedRecurring) {
+                                location.reload();
+                            }
+                        }
+                    });
+                });
+                </text>
+            }
+        });
+    </script>
+}

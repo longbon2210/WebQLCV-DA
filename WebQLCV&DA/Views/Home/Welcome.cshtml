@@ -1,0 +1,384 @@
+@{
+    Layout = null;
+    bool isSignedIn = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="vi" data-theme="light" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c3a52" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="~/icons/icon.svg" asp-append-version="true" />
+    <title>TaskFlow — Quản Lý Công Việc Tối Giản</title>
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem('tf_theme') === 'dark' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                document.documentElement.setAttribute('data-bs-theme', savedTheme);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- Thanh điều hướng tối giản tone lạnh -->
+    <header class="botanical-nav">
+        <div class="container py-3 d-flex align-items-center justify-content-between gap-2">
+            <a asp-controller="Home" asp-action="Index" class="d-inline-flex align-items-center gap-2 text-decoration-none">
+                <img src="~/icons/icon.svg" alt="Logo TaskFlow" class="brand-logo-img" style="width: 32px; height: 32px;" />
+                <span class="font-classic-display fs-4 lh-1 text-dark">TaskFlow</span>
+            </a>
+
+            <nav class="d-none d-lg-flex align-items-center gap-4 small fw-medium">
+                <a href="#loi-the" class="text-decoration-none text-muted">Giá trị cốt lõi</a>
+                <a href="#bento-doi-song" class="text-decoration-none text-muted">Tính năng</a>
+                <a href="#khong-gian-mau" class="text-decoration-none text-muted">Xem thử</a>
+                <a asp-controller="Home" asp-action="Privacy" class="text-decoration-none text-muted">Bảo mật</a>
+            </nav>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="landingThemeToggle" class="topbar-icon-btn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng hoặc Tối">
+                    <i id="landingThemeIcon" class="bi bi-moon-stars"></i>
+                </button>
+                @if (isSignedIn)
+                {
+                    <a asp-controller="Home" asp-action="Index" class="btn-sand-pill py-2 px-3 text-nowrap">
+                        <span>Vào sổ việc</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-link text-decoration-none fw-semibold px-2 text-nowrap text-dark">Đăng nhập</a>
+                    <a asp-controller="Account" asp-action="Register" class="btn-sand-pill py-2 px-3 text-nowrap">
+                        <span>Bắt đầu ngay</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 1. HERO BIÊN TẬP TỐI GIẢN: BỐ CỤC CHIA ĐÔI KÈM ẢNH BIỂN & THUYỀN THẬT -->
+        <section class="container pt-4 pb-3">
+            <div class="ocean-hero-shell tf-animate-in">
+                <div class="row g-0 align-items-stretch">
+                    <div class="col-lg-7 p-4 p-md-5 d-flex flex-column justify-content-center">
+                        <div class="font-mono-meta text-muted mb-3" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                            TASKFLOW · KHÔNG GIAN CÔNG VIỆC TĨNH LẶNG
+                        </div>
+
+                        <h1 class="botanical-hero-title mb-3">
+                            Giữ hướng đi rõ ràng,<br />
+                            <span style="color: var(--primary);">bớt ồn ào mỗi ngày.</span>
+                        </h1>
+
+                        <p class="botanical-hero-sub mb-4">
+                            Một cuốn sổ gọn gàng để sắp xếp việc cá nhân, dự án nhóm, lịch hẹn và chi phí. Không màu mè, không rối mắt — chỉ giữ lại đúng thứ giúp bạn làm xong việc.
+                        </p>
+
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <a asp-controller="Account" asp-action="Register" class="btn-sand-pill">
+                                <span>Tạo tài khoản miễn phí</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+                            <a href="#khong-gian-mau" class="btn btn-light px-3 py-2 small fw-semibold">
+                                Xem trước giao diện
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="ocean-hero-photo d-flex align-items-end p-3 p-md-4">
+                            <div class="ocean-hero-caption">
+                                KANBAN · LỊCH DEADLINE · TELEGRAM · TRỢ LÝ VIỆC
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. DẢI 4 GIÁ TRỊ CỐT LÕI -->
+        <section id="loi-the" class="container my-4">
+            <div class="forest-feature-strip tf-animate-in">
+                <div class="row g-4 text-center">
+                    <div class="col-6 col-lg-3">
+                        <div class="forest-line-icon"><i class="bi bi-bullseye"></i></div>
+                        <h5 class="fw-bold mb-1 fs-6">Tập trung từng ngày</h5>
+                        <p class="small text-muted mb-0">
+                            Lọc ngay việc cần chốt hôm nay và quá hạn chuẩn múi giờ Việt Nam GMT+7.
+                        </p>
+                    </div>
+
+                    <div class="col-6 col-lg-3">
+                        <div class="forest-line-icon"><i class="bi bi-journals"></i></div>
+                        <h5 class="fw-bold mb-1 fs-6">5 Mẫu sổ đời sống</h5>
+                        <p class="small text-muted mb-0">
+                            Khởi tạo 1 chạm cho Du lịch, Đơn hàng Shop, Đồ án nhóm và Việc nhà.
+                        </p>
+                    </div>
+
+                    <div class="col-6 col-lg-3">
+                        <div class="forest-line-icon"><i class="bi bi-send"></i></div>
+                        <h5 class="fw-bold mb-1 fs-6">Nhắc hạn Telegram</h5>
+                        <p class="small text-muted mb-0">
+                            Tự động gửi bản tin tổng hợp lúc 7h00 sáng và báo trước hạn ngay về điện thoại.
+                        </p>
+                    </div>
+
+                    <div class="col-6 col-lg-3">
+                        <div class="forest-line-icon"><i class="bi bi-stars"></i></div>
+                        <h5 class="fw-bold mb-1 fs-6">Trợ lý AI tích hợp</h5>
+                        <p class="small text-muted mb-0">
+                            Tóm tắt việc gấp, tạo Workspace, Dự án và đánh dấu hoàn thành ngay bằng câu nói.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. LƯỚI 6 TÍNH NĂNG TỐI GIẢN -->
+        <section id="bento-doi-song" class="container py-3">
+            <div class="row g-3 tf-stagger">
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Account" asp-action="Register" class="bento-nature-card h-100">
+                        <span class="bento-medallion bento-medallion-green"><i class="bi bi-lightning-charge"></i></span>
+                        <h4 class="fw-bold fs-5 mb-2">Ghi việc 3 giây</h4>
+                        <p class="small text-muted mb-0">Bấm phím Q ở bất kỳ đâu để lưu nhanh vào Hộp thư cá nhân mà không phải tạo dự án rườm rà.</p>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Account" asp-action="Register" class="bento-nature-card h-100">
+                        <span class="bento-medallion"><i class="bi bi-kanban"></i></span>
+                        <h4 class="fw-bold fs-5 mb-2">Kanban &amp; Cột tùy chỉnh</h4>
+                        <p class="small text-muted mb-0">Kéo thả mượt mà, tự đánh dấu cột Hoàn thành (VD: Đã thu tiền, Đã giao) không lo báo trễ sai.</p>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Account" asp-action="Register" class="bento-nature-card h-100">
+                        <span class="bento-medallion bento-medallion-gold"><i class="bi bi-cash-coin"></i></span>
+                        <h4 class="fw-bold fs-5 mb-2">Ngân sách &amp; Chi tiêu</h4>
+                        <p class="small text-muted mb-0">Ghi chi phí dự kiến &amp; thực chi trên từng việc, tự tổng hợp báo cáo và xuất Excel (CSV) 1 chạm.</p>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a href="#khong-gian-mau" class="bento-nature-card bento-photo h-100 justify-content-between">
+                        <span class="bento-medallion" style="background: rgba(96, 165, 250, 0.2); color: #93c5fd;"><i class="bi bi-moon-stars"></i></span>
+                        <div>
+                            <div class="font-mono-meta mb-1" style="font-size: 0.68rem; color: #93c5fd;">SÁNG &amp; TỐI</div>
+                            <h4 class="fw-bold fs-5 mb-1 text-white">Nhẹ mắt cả ngày dài</h4>
+                            <div class="small" style="color: #cbd5e1;">Giao diện tối giản tone lạnh dịu mắt, hỗ trợ cả chế độ Sáng và Tối.</div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Account" asp-action="Register" class="bento-nature-card h-100">
+                        <span class="bento-medallion bento-medallion-dark"><i class="bi bi-paperclip"></i></span>
+                        <h4 class="fw-bold fs-5 mb-2">Đính kèm &amp; Chia sẻ</h4>
+                        <p class="small text-muted mb-0">Lưu ảnh hóa đơn, vé máy bay PDF ngay trong thẻ và tạo link Chỉ-xem gửi nhóm không cần đăng ký.</p>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <a asp-controller="Account" asp-action="Register" class="bento-nature-card h-100">
+                        <span class="bento-medallion bento-medallion-hex"><i class="bi bi-phone"></i></span>
+                        <h4 class="fw-bold fs-5 mb-2">Cài như App điện thoại</h4>
+                        <p class="small text-muted mb-0">Hỗ trợ PWA thêm trực tiếp ra màn hình chính iPhone/Android, mở toàn màn hình và nhận thông báo đẩy.</p>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. KHUNG TRẢI NGHIỆM TƯƠNG TÁC TRỰC TIẾP -->
+        <section id="khong-gian-mau" class="container py-5">
+            <div class="text-center mb-4">
+                <div class="font-mono-meta small mb-1" style="color: var(--primary); letter-spacing: 0.08em;">XEM TRƯỚC GIAO DIỆN</div>
+                <h2 class="fw-bold fs-2 mb-1">Chạm thử không gian làm việc</h2>
+                <p class="text-muted small">Bấm chuyển các mục bên trái khung bên dưới để xem cách TaskFlow vận hành hàng ngày.</p>
+            </div>
+
+            <div class="app-showcase-3d mx-auto" style="max-width: 900px;">
+                <div class="row g-0">
+                    <div class="col-md-4 p-3 border-end" style="background: var(--sidebar-bg); color: #f4f8fa;">
+                        <div class="d-flex align-items-center gap-2 mb-3 pb-2" style="border-bottom: 1px solid rgba(203, 222, 234, 0.16);">
+                            <img src="~/icons/icon.svg" alt="TaskFlow" style="width: 24px; height: 24px;" />
+                            <span class="fw-bold fs-5 text-white">TaskFlow</span>
+                        </div>
+                        <div class="d-flex flex-column gap-1">
+                            <button type="button" class="demo-sidebar-btn active" data-demo-tab="overview">
+                                <i class="bi bi-journal-text"></i><span>Tổng quan ngày</span>
+                            </button>
+                            <button type="button" class="demo-sidebar-btn" data-demo-tab="kanban">
+                                <i class="bi bi-kanban"></i><span>Bảng Kanban</span>
+                            </button>
+                            <button type="button" class="demo-sidebar-btn" data-demo-tab="budget">
+                                <i class="bi bi-cash-coin"></i><span>Chi phí &amp; Lặp lại</span>
+                            </button>
+                        </div>
+                        <div class="mt-4 pt-3 d-flex align-items-center gap-2" style="border-top: 1px solid rgba(203, 222, 234, 0.16);">
+                            <span class="avatar-circle avatar-circle-sm">M</span>
+                            <div class="min-w-0">
+                                <div class="small fw-semibold text-white text-truncate" style="font-size: 0.76rem;">Minh Anh</div>
+                                <div style="font-size: 0.66rem; color: #9ec0d4;">Shop Hoa &amp; Đời sống</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-8 p-3 p-md-4">
+                        <div id="demoTabOverview">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <div class="font-editorial fw-bold fs-4">Chào buổi sáng, Minh Anh</div>
+                                    <div class="text-muted small">Mọi việc trong ngày đều gọn gàng trong tầm mắt.</div>
+                                </div>
+                                <span class="badge border bg-light text-dark font-mono-meta" style="font-size: 0.68rem;">GMT+7</span>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <div class="p-3 rounded-4 border bg-light">
+                                        <div class="small fw-semibold text-muted mb-2" style="font-size: 0.74rem;">Tiến độ tuần</div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle flex-shrink-0 d-inline-flex align-items-center justify-content-center fw-bold font-mono-meta"
+                                                 style="width: 48px; height: 48px; border: 4px solid var(--primary); font-size: 0.78rem; color: var(--primary);">
+                                                78%
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold small">+18%</div>
+                                                <div class="text-muted" style="font-size: 0.7rem;">so với tuần trước</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 rounded-4 border bg-light h-100">
+                                        <div class="small fw-semibold text-muted mb-2" style="font-size: 0.74rem;">Hạn hôm nay</div>
+                                        <div class="small mb-1 text-truncate"><i class="bi bi-check-circle-fill text-success me-1"></i>Giao hoa cưới 15h</div>
+                                        <div class="small text-truncate"><i class="bi bi-clock text-warning me-1"></i>Đóng tiền điện tháng</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-3 rounded-4 border">
+                                <div class="small fw-semibold text-muted mb-2" style="font-size: 0.74rem;">Dự án đang chạy</div>
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>Đơn hàng Shop Hoa</span><span class="font-mono-meta">80%</span>
+                                    </div>
+                                    <div class="progress" style="height: 7px;"><div class="progress-bar" style="width: 80%; background: var(--primary);"></div></div>
+                                </div>
+                                <div>
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>Chuyến đi Đà Lạt</span><span class="font-mono-meta">65%</span>
+                                    </div>
+                                    <div class="progress" style="height: 7px;"><div class="progress-bar" style="width: 65%; background: var(--brass);"></div></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="demoTabKanban" class="d-none">
+                            <div class="font-editorial fw-bold fs-4 mb-2">Bảng Kanban — Shop Hoa</div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="p-2 rounded-4 border bg-light">
+                                        <div class="font-mono-meta small fw-semibold mb-2" style="font-size: 0.68rem;">ĐANG LÀM (2)</div>
+                                        <div class="p-2 rounded-3 bg-white border mb-2 small">
+                                            <div class="fw-semibold">Cắm bó hồng đỏ 30 bông</div>
+                                            <span class="badge mt-1" style="background: var(--ochre-soft); color: var(--ochre); font-size: 0.66rem;">Gấp · 15h</span>
+                                        </div>
+                                        <div class="p-2 rounded-3 bg-white border small">
+                                            <div class="fw-semibold">Nhập lá bạc &amp; giấy gói</div>
+                                            <span class="badge mt-1" style="background: var(--primary-soft); color: var(--primary); font-size: 0.66rem;">Checklist 2/3</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 rounded-4 border bg-light">
+                                        <div class="font-mono-meta small fw-semibold mb-2 text-success" style="font-size: 0.68rem;">ĐÃ THU TIỀN ✓ (1)</div>
+                                        <div class="p-2 rounded-3 bg-white border small">
+                                            <div class="fw-semibold text-decoration-line-through text-muted">Đơn chị Thảo — Q.3</div>
+                                            <div class="text-success fw-semibold mt-1" style="font-size: 0.74rem;">450.000 ₫</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="demoTabBudget" class="d-none">
+                            <div class="font-editorial fw-bold fs-4 mb-2">Ngân sách &amp; Việc lặp lại</div>
+                            <div class="p-3 rounded-4 border bg-light mb-2">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-muted">Dự kiến chuyến đi</span><strong class="font-mono-meta">8.800.000 ₫</strong>
+                                </div>
+                                <div class="d-flex justify-content-between small">
+                                    <span class="text-muted">Thực chi hiện tại</span><strong class="font-mono-meta text-success">6.450.000 ₫</strong>
+                                </div>
+                            </div>
+                            <div class="p-2 px-3 rounded-4 border small d-flex justify-content-between align-items-center">
+                                <span><i class="bi bi-arrow-repeat text-primary me-1"></i>Thanh toán tiền điện, nước &amp; mạng</span>
+                                <span class="badge bg-light text-dark border font-mono-meta">Hàng tháng</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer tối giản -->
+    <footer class="py-4 mt-3 border-top" style="background: var(--surface);">
+        <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3 small text-muted">
+            <div class="d-flex align-items-center gap-2">
+                <img src="~/icons/icon.svg" alt="TaskFlow" style="width: 22px; height: 22px;" />
+                <span class="fw-bold text-dark">TaskFlow</span>
+                <span class="ms-1">&copy; 2026 — Quản lý công việc tối giản.</span>
+            </div>
+            <div class="d-flex gap-3">
+                <a asp-controller="Home" asp-action="Privacy" class="text-decoration-none text-muted">Bảo mật</a>
+                <a asp-controller="Account" asp-action="Login" class="text-decoration-none text-muted">Đăng nhập</a>
+                <a asp-controller="Account" asp-action="Register" class="text-decoration-none fw-semibold">Đăng ký</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        document.querySelectorAll('.demo-sidebar-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.demo-sidebar-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const tab = btn.dataset.demoTab;
+                document.getElementById('demoTabOverview').classList.toggle('d-none', tab !== 'overview');
+                document.getElementById('demoTabKanban').classList.toggle('d-none', tab !== 'kanban');
+                document.getElementById('demoTabBudget').classList.toggle('d-none', tab !== 'budget');
+            });
+        });
+
+        const tBtn = document.getElementById('landingThemeToggle');
+        const tIcon = document.getElementById('landingThemeIcon');
+        const syncIcon = th => { if (tIcon) tIcon.className = th === 'dark' ? 'bi bi-sun text-warning' : 'bi bi-moon-stars'; };
+        syncIcon(document.documentElement.getAttribute('data-theme') || 'light');
+        tBtn?.addEventListener('click', () => {
+            const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            document.documentElement.setAttribute('data-bs-theme', next);
+            try { localStorage.setItem('tf_theme', next); } catch { }
+            syncIcon(next);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+@using WebQLCV_DA.Helpers
+@model WebQLCV_DA.Models.Project
+@{
+    ViewData["Title"] = "Tạo Dự án mới";
+    var templates = ViewBag.Templates as IReadOnlyList<ProjectTemplateDefinition> ?? ProjectTemplates.All;
+    string selectedKey = ViewBag.SelectedTemplate as string ?? "blank";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="mb-3">
+            <h3 class="mb-1 fw-bold">Tạo Dự án mới @(ViewBag.WorkspaceName != null ? $"trong {ViewBag.WorkspaceName}" : "")</h3>
+            <small class="text-muted">Chọn một mẫu dựng sẵn phù hợp với công việc đời sống của bạn để bắt đầu ngay trong 5 giây</small>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    <input type="hidden" asp-for="WorkspaceId" />
+
+                    <!-- Kho Mẫu dự án đời sống (Project Templates) -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold"><i class="bi bi-magic text-primary me-1"></i>1. Chọn mẫu bảng công việc</label>
+                        <div class="row g-2">
+                            @foreach (var tpl in templates)
+                            {
+                                var radioId = "tpl_" + tpl.Key;
+                                <div class="col-md-6">
+                                    <input type="radio" class="btn-check template-radio" name="templateKey" id="@radioId" value="@tpl.Key"
+                                           checked="@(tpl.Key == selectedKey)" data-sample-name="@(tpl.Key == "blank" ? "" : tpl.Title)" />
+                                    <label class="template-option-card d-block h-100" for="@radioId">
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <i class="bi @tpl.Icon text-primary fs-5"></i>
+                                            <span class="fw-bold small">@tpl.Title</span>
+                                        </div>
+                                        <div class="text-muted" style="font-size: 0.76rem; line-height: 1.4;">@tpl.Subtitle</div>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="includeSampleTasks" value="true" id="chkSampleTasks" checked />
+                            <label class="form-check-label small text-muted" for="chkSampleTasks">
+                                Tự động tạo sẵn các đầu việc gợi ý &amp; checklist mẫu (rất tiện để sửa lại theo ý bạn)
+                            </label>
+                        </div>
+                    </div>
+
+                    <hr />
+                    <label class="form-label fw-bold mb-2">2. Thông tin dự án</label>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label small fw-semibold">Tên dự án</label>
+                        <input asp-for="Name" id="projNameInput" class="form-control" placeholder="VD: Chuyến đi Đà Lạt tháng 12 / Shop Hoa Tươi" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label small fw-semibold">Mô tả ngắn</label>
+                        <textarea asp-for="Description" class="form-control" rows="2" placeholder="Mục tiêu, ghi chú chung cho các thành viên..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="StartDate" class="form-label small fw-semibold">Ngày bắt đầu</label>
+                            <input asp-for="StartDate" type="date" class="form-control" />
+                            <span asp-validation-for="StartDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="EndDate" class="form-label small fw-semibold">Ngày kết thúc dự kiến</label>
+                            <input asp-for="EndDate" type="date" class="form-control" />
+                            <span asp-validation-for="EndDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="IsPrivate" class="form-check-input" />
+                        <label asp-for="IsPrivate" class="form-check-label small">
+                            Dự án riêng tư (chỉ thành viên được thêm trực tiếp vào dự án mới nhìn thấy)
+                        </label>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-plus-lg me-1"></i>Tạo Dự án</button>
+                        <a asp-controller="Workspaces" asp-action="Details" asp-route-id="@Model.WorkspaceId" class="btn btn-light border">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const nameInput = document.getElementById('projNameInput');
+        let lastSuggested = '';
+        document.querySelectorAll('.template-radio').forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (!radio.checked || !nameInput) return;
+                const suggestion = radio.dataset.sampleName || '';
+                if (!nameInput.value.trim() || nameInput.value === lastSuggested) {
+                    nameInput.value = suggestion;
+                    lastSuggested = suggestion;
+                }
+            });
+        });
+    </script>
+}

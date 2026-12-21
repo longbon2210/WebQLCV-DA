@@ -1,0 +1,519 @@
+@using WebQLCV_DA.Helpers
+@using WebQLCV_DA.Models
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var displayName = User.Identity?.Name ?? "Bạn";
+    var userInitial = string.IsNullOrWhiteSpace(displayName) ? "U" : displayName.Trim()[0].ToString().ToUpper();
+    bool isModalView = ViewBag.IsModal is bool m && m;
+}
+@if (isModalView)
+{
+    <!DOCTYPE html>
+    <html lang="vi" data-theme="light" data-bs-theme="light">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <script>
+            (function () {
+                try {
+                    var savedTheme = localStorage.getItem('tf_theme') === 'dark' ? 'dark' : 'light';
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                    document.documentElement.setAttribute('data-bs-theme', savedTheme);
+                } catch (e) { }
+            })();
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    </head>
+    <body class="p-3" style="background-image:none;">
+        @RenderBody()
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+    </html>
+    return;
+}
+<!DOCTYPE html>
+<html lang="vi" data-theme="light" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c3a52" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="TaskFlow" />
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="~/icons/icon.svg" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/icons/icon.svg" asp-append-version="true" />
+    <title>@ViewData["Title"] — TaskFlow</title>
+    <!-- Đọc trước chủ đề Sáng/Tối để tránh chớp màn hình -->
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem('tf_theme') === 'dark' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                document.documentElement.setAttribute('data-bs-theme', savedTheme);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @if (isAuthenticated)
+    {
+        <div class="app-shell">
+            <!-- Sidebar Bìa Sổ Cổ Điển -->
+            <aside class="app-sidebar d-none d-lg-flex">
+                <a class="sidebar-brand" asp-controller="Home" asp-action="Index">
+                    <img src="~/icons/icon.svg" alt="Logo TaskFlow" class="brand-logo-img" />
+                    <div>
+                        <span class="sidebar-brand-title d-block">TaskFlow</span>
+                        <span class="sidebar-brand-sub">Sổ Công Việc</span>
+                    </div>
+                </a>
+
+                <nav class="sidebar-nav" aria-label="Điều hướng chính">
+                    <div class="mb-2">
+                        <button type="button" class="btn sidebar-quick-btn w-100 d-flex align-items-center justify-content-between"
+                                data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal">
+                            <span class="d-inline-flex align-items-center gap-2">
+                                <i class="bi bi-pencil-square"></i>
+                                <span>Ghi việc mới</span>
+                            </span>
+                            <span class="kbd-hint">Q</span>
+                        </button>
+                    </div>
+
+                    <div class="sidebar-label">Bàn làm việc</div>
+                    <a class="sidebar-link @(currentController == "Home" ? "active" : "")"
+                       asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-journal-text"></i>
+                        <span>Tổng quan ngày</span>
+                    </a>
+                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "MyTasks" ? "active" : "")"
+                       asp-controller="Tasks" asp-action="MyTasks">
+                        <i class="bi bi-check2-square"></i>
+                        <span>Việc của tôi</span>
+                    </a>
+                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "Calendar" ? "active" : "")"
+                       asp-controller="Tasks" asp-action="Calendar">
+                        <i class="bi bi-calendar3"></i>
+                        <span>Lịch Deadline</span>
+                    </a>
+
+                    <div class="sidebar-label">Sổ nhóm &amp; Dự án</div>
+                    <a class="sidebar-link @(currentController == "Workspaces" || currentController == "Projects" ? "active" : "")"
+                       asp-controller="Workspaces" asp-action="Index">
+                        <i class="bi bi-collection"></i>
+                        <span>Không gian nhóm</span>
+                    </a>
+                    <a class="sidebar-link @(currentController == "Workspaces" && currentAction == "Create" ? "active" : "")"
+                       asp-controller="Workspaces" asp-action="Create">
+                        <i class="bi bi-folder-plus"></i>
+                        <span>Tạo nhóm mới</span>
+                    </a>
+                    <a class="sidebar-link @(currentController == "Notifications" ? "active" : "")"
+                       asp-controller="Notifications" asp-action="Index">
+                        <i class="bi bi-bell"></i>
+                        <span>Hộp thư nhắc</span>
+                    </a>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <a asp-controller="Account" asp-action="Profile" class="d-flex align-items-center gap-2 min-w-0 text-decoration-none" title="Hồ sơ &amp; Nhắc việc Telegram">
+                            <span class="avatar-circle">@userInitial</span>
+                            <div class="text-truncate">
+                                <div class="text-white fw-semibold small text-truncate">@displayName</div>
+                                <div style="font-size: 0.7rem; color: #9ec0d4;">Hồ sơ &amp; Telegram</div>
+                            </div>
+                        </a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                            <button type="submit" class="btn btn-sm btn-outline-light border-0 text-light opacity-75" title="Đăng xuất" aria-label="Đăng xuất">
+                                <i class="bi bi-box-arrow-right fs-6"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Offcanvas Mobile Menu -->
+            <div class="offcanvas offcanvas-start text-white d-lg-none" tabindex="-1" id="mobileSidebar" style="max-width: 275px; background-color: #071c2c;">
+                <div class="offcanvas-header" style="border-bottom: 1px solid rgba(203, 222, 234, 0.16);">
+                    <h5 class="offcanvas-title d-flex align-items-center gap-2 font-classic-display fw-bold text-white">
+                        <img src="~/icons/icon.svg" alt="TaskFlow" style="width: 28px; height: 28px;" /> TaskFlow
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng menu"></button>
+                </div>
+                <div class="offcanvas-body d-flex flex-column p-3 gap-1">
+                    <button type="button" class="btn sidebar-quick-btn mb-3"
+                            data-bs-dismiss="offcanvas" data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal">
+                        <i class="bi bi-pencil-square me-1"></i> Ghi việc mới
+                    </button>
+                    <a class="sidebar-link @(currentController == "Home" ? "active" : "")"
+                       asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-journal-text"></i> Tổng quan ngày
+                    </a>
+                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "MyTasks" ? "active" : "")"
+                       asp-controller="Tasks" asp-action="MyTasks">
+                        <i class="bi bi-check2-square"></i> Việc của tôi
+                    </a>
+                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "Calendar" ? "active" : "")"
+                       asp-controller="Tasks" asp-action="Calendar">
+                        <i class="bi bi-calendar3"></i> Lịch Deadline
+                    </a>
+                    <a class="sidebar-link @(currentController == "Workspaces" || currentController == "Projects" ? "active" : "")"
+                       asp-controller="Workspaces" asp-action="Index">
+                        <i class="bi bi-collection"></i> Không gian nhóm
+                    </a>
+                    <a class="sidebar-link @(currentController == "Notifications" ? "active" : "")"
+                       asp-controller="Notifications" asp-action="Index">
+                        <i class="bi bi-bell"></i> Hộp thư nhắc
+                    </a>
+                    <a class="sidebar-link @(currentController == "Account" && currentAction == "Profile" ? "active" : "")"
+                       asp-controller="Account" asp-action="Profile">
+                        <i class="bi bi-person-gear"></i> Hồ sơ &amp; Telegram
+                    </a>
+                    <div class="mt-auto pt-3 d-flex justify-content-between align-items-center" style="border-top: 1px solid rgba(203, 222, 234, 0.16);">
+                        <a asp-controller="Account" asp-action="Profile" class="text-white text-decoration-none fw-semibold small">@displayName</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-light">Đăng xuất</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vùng nội dung chính -->
+            <div class="app-main">
+                <header class="app-topbar">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <button class="topbar-icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Mở menu">
+                            <i class="bi bi-list fs-5"></i>
+                        </button>
+                        <a asp-controller="Home" asp-action="Index" class="d-inline-flex align-items-center gap-2 text-decoration-none d-lg-none">
+                            <img src="~/icons/icon.svg" alt="TaskFlow" style="width: 26px; height: 26px;" />
+                            <span class="font-editorial fw-bold fs-5 text-dark">TaskFlow</span>
+                        </a>
+                        <div class="d-none d-lg-inline-flex align-items-center gap-2 min-w-0">
+                            <span class="topbar-title-chip text-truncate">@ViewData["Title"]</span>
+                            <span class="text-muted opacity-50">·</span>
+                            <span class="topbar-edition-tag">@TaskProjectHelper.TodayVietnam().ToString("dd.MM.yyyy")</span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button type="button" id="btnInstallPwa" class="btn btn-sm btn-outline-primary d-none align-items-center gap-1" title="Cài TaskFlow ra màn hình chính">
+                            <i class="bi bi-phone"></i>
+                            <span class="d-none d-sm-inline">Cài App</span>
+                        </button>
+
+                        <button type="button" id="btnThemeToggle" class="topbar-icon-btn" title="Chuyển chế độ Giấy sáng / Phòng tối" aria-label="Đổi giao diện Sáng hoặc Tối">
+                            <i id="themeIcon" class="bi bi-moon-stars"></i>
+                        </button>
+
+                        <div class="dropdown">
+                            <button class="topbar-icon-btn position-relative" type="button" id="btnNotifBell"
+                                    data-bs-toggle="dropdown" aria-expanded="false" aria-label="Thông báo">
+                                <i class="bi bi-bell"></i>
+                                <span id="notifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 0.62rem;">0</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-0" style="width: 345px; max-width: 92vw;">
+                                <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                                    <span class="fw-bold small font-editorial fs-6">Hộp thư nhắc</span>
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <button type="button" id="btnEnableBrowserNotif" class="btn btn-link btn-sm p-0 text-decoration-none d-none" style="font-size: 0.75rem;">
+                                            <i class="bi bi-broadcast"></i> Bật đẩy
+                                        </button>
+                                        <button type="button" id="btnMarkAllRead" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.78rem;">Đọc hết</button>
+                                    </div>
+                                </div>
+                                <div id="notifList" style="max-height: 320px; overflow-y: auto;">
+                                    <div class="text-center text-muted small py-3">Đang tải...</div>
+                                </div>
+                                <div class="border-top text-center py-2">
+                                    <a asp-controller="Notifications" asp-action="Index" class="small text-decoration-none fw-semibold">Xem tất cả thông báo &rarr;</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dropdown">
+                            <button class="btn btn-sm border-0 bg-transparent d-flex align-items-center gap-2 px-1 py-1 text-dark" type="button" id="btnUserMenu"
+                                    data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tài khoản" style="height: 34px;">
+                                <span class="avatar-circle avatar-circle-sm">@userInitial</span>
+                                <span class="small fw-medium d-none d-sm-inline text-truncate" style="max-width: 125px;">@displayName</span>
+                                <i class="bi bi-chevron-down text-muted" style="font-size: 0.65rem;"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li class="px-3 py-2 border-bottom mb-1">
+                                    <div class="fw-semibold small">@displayName</div>
+                                    <div class="text-muted font-mono-meta" style="font-size: 0.68rem;">THÀNH VIÊN TASKFLOW</div>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item small py-2" asp-controller="Account" asp-action="Profile">
+                                        <i class="bi bi-person-gear me-2"></i>Hồ sơ &amp; Nhắc việc Telegram
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item small py-2" asp-controller="Tasks" asp-action="MyTasks">
+                                        <i class="bi bi-check2-square me-2"></i>Việc của tôi
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item small py-2" asp-controller="Tasks" asp-action="Calendar">
+                                        <i class="bi bi-calendar3 me-2"></i>Lịch Deadline
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider my-1" /></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                        <button type="submit" class="dropdown-item small text-danger py-2">
+                                            <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </header>
+
+                <div id="layout-af-token" class="d-none">@Html.AntiForgeryToken()</div>
+
+                <main class="app-content tf-animate-in">
+                    @RenderBody()
+                </main>
+            </div>
+        </div>
+
+        <!-- Nút ghi nhanh cho Mobile -->
+        <button type="button" class="fab-quick-capture d-lg-none"
+                data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal" aria-label="Ghi việc mới">
+            <i class="bi bi-pencil-square"></i>
+        </button>
+
+        <!-- Trợ lý TaskFlow nổi góc dưới-phải -->
+        <button type="button" id="tfChatFab" class="tf-chat-fab" title="Trợ lý TaskFlow" aria-label="Mở trợ lý TaskFlow" aria-expanded="false" aria-controls="tfChatPanel">
+            <i class="bi bi-chat-dots"></i>
+        </button>
+
+        <section id="tfChatPanel" class="tf-chat-panel d-none" aria-label="Trợ lý TaskFlow">
+            <div class="tf-chat-header">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="tf-chat-avatar"><i class="bi bi-chat-dots"></i></span>
+                    <div class="min-w-0">
+                        <div class="fw-bold small lh-sm text-truncate text-white">Trợ lý TaskFlow</div>
+                        <div class="font-mono-meta text-truncate" style="font-size: 0.63rem; color: #9ec0d4;">ĐỌC &amp; THAO TÁC SỔ VIỆC</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <button type="button" id="tfChatClear" class="btn btn-sm btn-link text-light opacity-75 p-1" title="Xóa đoạn chat" aria-label="Xóa đoạn chat">
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                    <button type="button" id="tfChatClose" class="btn btn-sm btn-link text-light opacity-75 p-1" title="Đóng" aria-label="Đóng khung chat">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="tfChatMessages" class="tf-chat-messages">
+                <div class="tf-chat-welcome">
+                    <div class="small fw-semibold mb-2">Xin chào @displayName! Mình có thể giúp gì hôm nay?</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="tf-chat-chip" data-prompt="Hôm nay tôi còn việc gì gấp hoặc quá hạn?">Việc gấp hôm nay</button>
+                        <button type="button" class="tf-chat-chip" data-prompt="Tóm tắt nhanh tiến độ các dự án tôi đang tham gia.">Tiến độ dự án</button>
+                        <button type="button" class="tf-chat-chip" data-prompt="Tạo cho tôi một Workspace mới tên là Nhóm Kế Hoạch">Tạo Workspace mới</button>
+                    </div>
+                </div>
+            </div>
+
+            <form id="tfChatForm" class="tf-chat-footer">
+                <input type="text" id="tfChatInput" class="form-control form-control-sm"
+                       placeholder="Hỏi về việc hôm nay, dự án, lập kế hoạch..." maxlength="1000" autocomplete="off" />
+                <button type="submit" id="tfChatSend" class="btn btn-primary btn-sm px-3 flex-shrink-0" aria-label="Gửi câu hỏi">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </form>
+        </section>
+
+        <!-- Modal Ghi nhanh công việc (Giấy ghi chú 3 giây) -->
+        <div class="modal fade" id="globalQuickCaptureModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form asp-controller="Tasks" asp-action="QuickCapture" method="post">
+                        <input type="hidden" name="returnUrl" id="qcReturnUrl" />
+                        <div class="modal-header border-bottom py-3 px-4">
+                            <h5 class="modal-title font-editorial fw-bold d-flex align-items-center gap-2 mb-0">
+                                <i class="bi bi-pencil-square text-primary"></i>
+                                <span>Ghi nhanh công việc mới</span>
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                        </div>
+                        <div class="modal-body px-4 py-3">
+                            <div class="mb-3">
+                                <label for="qcTitleInput" class="form-label small fw-semibold text-muted">Nội dung cần làm</label>
+                                <input type="text" name="title" id="qcTitleInput" class="form-control"
+                                       placeholder="VD: Đóng tiền điện tháng 12, Gọi khách chốt đơn hoa..." required maxlength="200" />
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-sm-7">
+                                    <label for="qcProjectSelect" class="form-label small fw-semibold text-muted">Sổ / Dự án lưu trữ</label>
+                                    <select name="projectId" id="qcProjectSelect" class="form-select form-select-sm">
+                                        <option value="">Hộp thư việc cá nhân (Tự động)</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-5">
+                                    <label for="qcDueDate" class="form-label small fw-semibold text-muted">Hạn chót</label>
+                                    <input type="date" name="dueDate" id="qcDueDate" class="form-control form-control-sm" value="@TaskProjectHelper.TodayVietnam().ToString("yyyy-MM-dd")" />
+                                </div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <label for="qcPriority" class="form-label small fw-semibold text-muted">Mức độ</label>
+                                    <select name="priority" id="qcPriority" class="form-select form-select-sm">
+                                        <option value="@TaskPriority.Low">Thấp</option>
+                                        <option value="@TaskPriority.Medium" selected>Trung bình</option>
+                                        <option value="@TaskPriority.High">Cao</option>
+                                        <option value="@TaskPriority.Urgent">Khẩn cấp</option>
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <label for="qcRecurrence" class="form-label small fw-semibold text-muted">Lặp lại</label>
+                                    <select name="recurrence" id="qcRecurrence" class="form-select form-select-sm">
+                                        <option value="@RecurrenceRule.None">Không lặp</option>
+                                        <option value="@RecurrenceRule.Daily">Hàng ngày</option>
+                                        <option value="@RecurrenceRule.Weekly">Hàng tuần</option>
+                                        <option value="@RecurrenceRule.Monthly">Hàng tháng</option>
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <label for="qcCost" class="form-label small fw-semibold text-muted">Chi phí (VNĐ)</label>
+                                    <input type="number" name="estimatedCost" id="qcCost" class="form-control form-control-sm" min="0" step="1000" placeholder="Tùy chọn" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-top px-4 py-2">
+                            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Đóng</button>
+                            <button type="submit" class="btn btn-primary btn-sm px-3">
+                                <i class="bi bi-check2 me-1"></i>Ghi vào sổ
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="auth-wrapper">
+            @RenderBody()
+        </div>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (isAuthenticated)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const themeBtn = document.getElementById('btnThemeToggle');
+                const themeIcon = document.getElementById('themeIcon');
+
+                function syncThemeIcon(theme) {
+                    if (!themeIcon) return;
+                    themeIcon.className = theme === 'dark' ? 'bi bi-sun text-warning' : 'bi bi-moon-stars';
+                }
+
+                syncThemeIcon(document.documentElement.getAttribute('data-theme') || 'light');
+
+                themeBtn?.addEventListener('click', function () {
+                    const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+                    const next = current === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    document.documentElement.setAttribute('data-bs-theme', next);
+                    try { localStorage.setItem('tf_theme', next); } catch { }
+                    syncThemeIcon(next);
+                    window.dispatchEvent(new CustomEvent('tf-theme-changed', { detail: { theme: next } }));
+                });
+
+                const badgeEl = document.getElementById('notifBadge');
+                const listEl = document.getElementById('notifList');
+                const btnMarkAll = document.getElementById('btnMarkAllRead');
+                const bellBtn = document.getElementById('btnNotifBell');
+                if (!badgeEl || !listEl) return;
+
+                function escapeHtml(text) {
+                    const div = document.createElement('div');
+                    div.textContent = text;
+                    return div.innerHTML;
+                }
+
+                async function loadNotifications() {
+                    try {
+                        const res = await fetch('@Url.Action("GetLatest", "Notifications")');
+                        if (!res.ok) return;
+                        const data = await res.json();
+
+                        if (data.unreadCount > 0) {
+                            badgeEl.textContent = data.unreadCount > 99 ? '99+' : data.unreadCount;
+                            badgeEl.classList.remove('d-none');
+
+                            if ('Notification' in window && Notification.permission === 'granted' && data.items?.length) {
+                                const newest = data.items[0];
+                                const lastShownId = Number(localStorage.getItem('tf_last_notif_id') || '0');
+                                if (!newest.isRead && newest.id > lastShownId) {
+                                    localStorage.setItem('tf_last_notif_id', String(newest.id));
+                                    new Notification('TaskFlow', { body: newest.message, icon: '/icons/icon.svg' });
+                                }
+                            }
+                        } else {
+                            badgeEl.classList.add('d-none');
+                        }
+
+                        if (!data.items || data.items.length === 0) {
+                            listEl.innerHTML = '<div class="text-center text-muted small py-4"><i class="bi bi-bell-slash d-block fs-5 mb-1"></i>Chưa có thông báo nào.</div>';
+                            return;
+                        }
+
+                        listEl.innerHTML = data.items.map(item => `
+                            <a href="/Notifications/Open/${item.id}" class="d-flex align-items-start gap-2 px-3 py-2 border-bottom text-decoration-none ${item.isRead ? 'text-muted' : 'text-dark fw-semibold'}" style="${item.isRead ? '' : 'background:var(--primary-soft);'}">
+                                <span class="rounded-circle flex-shrink-0 mt-1" style="width:7px;height:7px;background:${item.isRead ? 'transparent' : 'var(--primary)'};"></span>
+                                <div class="min-w-0">
+                                    <div class="small" style="line-height: 1.38;">${escapeHtml(item.message)}</div>
+                                    <div class="text-muted font-mono-meta mt-1" style="font-size: 0.68rem;">${escapeHtml(item.timeText)}</div>
+                                </div>
+                            </a>
+                        `).join('');
+                    } catch { }
+                }
+
+                loadNotifications();
+                bellBtn?.addEventListener('click', loadNotifications);
+
+                btnMarkAll?.addEventListener('click', async function (e) {
+                    e.stopPropagation();
+                    const tokenInput = document.querySelector('#layout-af-token input[name="__RequestVerificationToken"]');
+                    if (!tokenInput) return;
+                    const res = await fetch('@Url.Action("MarkAllRead", "Notifications")', {
+                        method: 'POST',
+                        headers: { 'RequestVerificationToken': tokenInput.value }
+                    });
+                    if (res.ok) loadNotifications();
+                });
+            });
+        </script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

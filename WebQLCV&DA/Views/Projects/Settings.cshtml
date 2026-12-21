@@ -1,0 +1,252 @@
+@using WebQLCV_DA.Helpers
+@using WebQLCV_DA.Models
+@model Project
+@{
+    ViewData["Title"] = "Cài đặt - " + Model.Name;
+    var role = (ProjectRole)ViewBag.EffectiveRole;
+    bool isPM = role == ProjectRole.PM;
+    int currentUserId = ViewBag.CurrentUserId is int uid ? uid : 0;
+    var availableMembers = ViewBag.AvailableMembers as List<WorkspaceMember> ?? new List<WorkspaceMember>();
+    bool hasPublicLink = !string.IsNullOrWhiteSpace(Model.PublicShareToken);
+    var publicUrl = hasPublicLink
+        ? Url.Action("Shared", "Projects", new { token = Model.PublicShareToken }, Context.Request.Scheme)
+        : null;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h3 class="mb-0 fw-bold">Cài đặt Dự án: @Model.Name</h3>
+    <a asp-action="Board" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">&larr; Quay lại Bảng Kanban</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-bold py-3">Thông tin chung</div>
+            <div class="card-body">
+                <form asp-action="Update" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label small fw-semibold">Tên dự án</label>
+                        <input asp-for="Name" class="form-control" disabled="@(!isPM)" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label small fw-semibold">Mô tả</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" disabled="@(!isPM)"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Status" class="form-label small fw-semibold">Trạng thái dự án</label>
+                        <select asp-for="Status" class="form-select" disabled="@(!isPM)">
+                            @foreach (ProjectStatus st in Enum.GetValues(typeof(ProjectStatus)))
+                            {
+                                <option value="@st" selected="@(Model.Status == st)">@TaskProjectHelper.GetProjectStatusLabel(st)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="StartDate" class="form-label small fw-semibold">Bắt đầu</label>
+                            <input asp-for="StartDate" type="date" class="form-control" disabled="@(!isPM)" />
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="EndDate" class="form-label small fw-semibold">Kết thúc</label>
+                            <input asp-for="EndDate" type="date" class="form-control" disabled="@(!isPM)" />
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input asp-for="IsPrivate" class="form-check-input" disabled="@(!isPM)" />
+                        <label asp-for="IsPrivate" class="form-check-label small">Dự án riêng tư trong Workspace</label>
+                    </div>
+                    @if (isPM)
+                    {
+                        <button type="submit" class="btn btn-primary w-100">Lưu cài đặt</button>
+                    }
+                </form>
+
+                @if (isPM)
+                {
+                    <hr />
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                          onsubmit="return confirm('Xóa vĩnh viễn dự án này và toàn bộ công việc bên trong?');">
+                        <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-trash me-1"></i>Xóa dự án</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <!-- Khối Chia sẻ Link Xem Công Khai (Read-only Public Link) -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold py-3">
+                <i class="bi bi-share text-primary me-1"></i>Chia sẻ liên kết Chỉ-xem (Không cần đăng nhập)
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Dùng khi bạn muốn gửi bảng kế hoạch chuyến đi, lịch sự kiện hoặc tiến độ cho bạn bè / khách hàng xem nhanh trên điện thoại mà không bắt họ tạo tài khoản.
+                </p>
+
+                @if (hasPublicLink)
+                {
+                    <div class="input-group input-group-sm mb-3">
+                        <input type="text" id="publicShareInput" class="form-control bg-light" value="@publicUrl" readonly />
+                        <button type="button" id="btnCopyPublicShare" class="btn btn-outline-primary">
+                            <i class="bi bi-clipboard me-1"></i>Copy
+                        </button>
+                        <a href="@publicUrl" target="_blank" class="btn btn-outline-secondary" title="Xem thử">
+                            <i class="bi bi-box-arrow-up-right"></i>
+                        </a>
+                    </div>
+                }
+
+                @if (isPM)
+                {
+                    <div class="d-flex gap-2 flex-wrap">
+                        @if (!hasPublicLink)
+                        {
+                            <form asp-action="TogglePublicShare" method="post">
+                                <input type="hidden" name="projectId" value="@Model.Id" />
+                                <input type="hidden" name="enable" value="true" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-link-45deg me-1"></i>Bật liên kết chia sẻ
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="TogglePublicShare" method="post">
+                                <input type="hidden" name="projectId" value="@Model.Id" />
+                                <input type="hidden" name="enable" value="true" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Đổi mã link mới</button>
+                            </form>
+                            <form asp-action="TogglePublicShare" method="post" onsubmit="return confirm('Tắt liên kết chia sẻ công khai này?');">
+                                <input type="hidden" name="projectId" value="@Model.Id" />
+                                <input type="hidden" name="enable" value="false" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Tắt chia sẻ</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold py-3">Thành viên dự án (@Model.Members.Count)</div>
+            <div class="card-body">
+                @if (isPM && availableMembers.Any())
+                {
+                    <form asp-action="AddMember" method="post" class="row g-2 mb-3">
+                        <input type="hidden" name="projectId" value="@Model.Id" />
+                        <div class="col">
+                            <select name="targetUserId" class="form-select form-select-sm" aria-label="Chọn thành viên từ Workspace" required>
+                                @foreach (var wm in availableMembers)
+                                {
+                                    <option value="@wm.UserId">@wm.User?.FullName (@wm.User?.Email)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <select name="role" class="form-select form-select-sm" aria-label="Chọn vai trò trong dự án">
+                                <option value="@ProjectRole.Member">@TaskProjectHelper.GetProjectRoleLabel(ProjectRole.Member)</option>
+                                <option value="@ProjectRole.PM">@TaskProjectHelper.GetProjectRoleLabel(ProjectRole.PM)</option>
+                                <option value="@ProjectRole.Viewer">@TaskProjectHelper.GetProjectRoleLabel(ProjectRole.Viewer)</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-sm btn-success">+ Thêm vào dự án</button>
+                        </div>
+                    </form>
+                }
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Thành viên</th>
+                                <th>Vai trò</th>
+                                <th style="width: 90px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in Model.Members.OrderBy(x => x.Role))
+                            {
+                                bool isSelf = m.UserId == currentUserId;
+                                <tr>
+                                    <td>
+                                        <div>
+                                            @m.User?.FullName
+                                            @if (isSelf)
+                                            {
+                                                <span class="badge bg-light text-muted border ms-1">Bạn</span>
+                                            }
+                                        </div>
+                                        <small class="text-muted">@m.User?.Email</small>
+                                    </td>
+                                    <td>
+                                        @if (isPM && !isSelf)
+                                        {
+                                            <form asp-action="ChangeMemberRole" method="post" class="d-inline">
+                                                <input type="hidden" name="projectId" value="@Model.Id" />
+                                                <input type="hidden" name="memberId" value="@m.Id" />
+                                                <select name="role" class="form-select form-select-sm w-auto" aria-label="Vai trò của @m.User?.FullName" onchange="this.form.submit()">
+                                                    @foreach (var r in new[] { ProjectRole.PM, ProjectRole.Member, ProjectRole.Viewer })
+                                                    {
+                                                        <option value="@r" selected="@(m.Role == r)">@TaskProjectHelper.GetProjectRoleLabel(r)</option>
+                                                    }
+                                                </select>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-primary">@TaskProjectHelper.GetProjectRoleLabel(m.Role)</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (isPM && !isSelf)
+                                        {
+                                            <form asp-action="RemoveMember" method="post" onsubmit="return confirm('Xóa thành viên này khỏi dự án?');">
+                                                <input type="hidden" name="projectId" value="@Model.Id" />
+                                                <input type="hidden" name="memberId" value="@m.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('btnCopyPublicShare')?.addEventListener('click', function () {
+            const inp = document.getElementById('publicShareInput');
+            if (!inp) return;
+            navigator.clipboard.writeText(inp.value);
+            this.innerHTML = '<i class="bi bi-check2 me-1"></i>Đã copy';
+            setTimeout(() => { this.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy'; }, 2000);
+        });
+    </script>
+}

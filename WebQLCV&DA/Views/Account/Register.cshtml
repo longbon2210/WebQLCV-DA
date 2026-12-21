@@ -1,0 +1,139 @@
+@model WebQLCV_DA.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký";
+}
+
+<div class="auth-editorial-shell tf-animate-in">
+    <div class="auth-folio-left">
+        <div>
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="~/icons/icon.svg" alt="Logo TaskFlow" style="width: 38px; height: 38px;" />
+                    <div>
+                        <div class="font-editorial fw-bold fs-4 lh-1 text-white">TaskFlow</div>
+                        <div class="font-mono-meta" style="font-size: 0.62rem; color: #b7d7e8; letter-spacing: 0.1em;">TASKFLOW · SỔ CÔNG VIỆC</div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="text-white mb-2" style="font-size: 1.65rem; line-height: 1.28;">
+                Mở không gian mới, <span style="color: #b7d7e8;">bắt đầu trong 30 giây.</span>
+            </h2>
+            <p class="small mb-0" style="color: #d6e6ef;">
+                Có sẵn 5 mẫu bảng đời sống dựng sẵn để bạn dùng ngay — từ lịch du lịch, đơn hàng nhỏ tới bài tập nhóm.
+            </p>
+
+            <!-- Minh họa trực quan các mẫu sổ dựng sẵn có hiệu ứng nghiêng 3D -->
+            <div class="folio-sketch-card" data-tilt3d data-tilt-max="6">
+                <div class="d-flex justify-content-between align-items-center pb-2 mb-1 border-bottom" style="border-color: #d9d0c1 !important;">
+                    <span class="font-editorial fw-bold" style="font-size: 0.95rem;">Mẫu sổ dựng sẵn</span>
+                    <span class="font-mono-meta" style="font-size: 0.68rem; color: #2f5241;">1 CHẠM</span>
+                </div>
+
+                <div class="folio-sketch-row">
+                    <span><i class="bi bi-airplane me-2" style="color: #0f4c64;"></i>Kế hoạch Du lịch &amp; Chi phí</span>
+                    <span class="folio-stamp-tag">4 cột</span>
+                </div>
+                <div class="folio-sketch-row">
+                    <span><i class="bi bi-shop me-2" style="color: #2c6e85;"></i>Quản lý Đơn hàng Shop nhỏ</span>
+                    <span class="folio-stamp-tag">Thu tiền</span>
+                </div>
+                <div class="folio-sketch-row">
+                    <span><i class="bi bi-mortarboard me-2" style="color: #165e63;"></i>Đồ án / Bài tập nhóm</span>
+                    <span class="folio-stamp-tag">Chia việc</span>
+                </div>
+                <div class="folio-sketch-row">
+                    <span><i class="bi bi-house-heart me-2" style="color: #0f4c64;"></i>Việc nhà &amp; Hóa đơn định kỳ</span>
+                    <span class="folio-stamp-tag">Lặp tháng</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center pt-3 mt-4 border-top font-mono-meta" style="border-color: rgba(148, 163, 184, 0.22) !important; font-size: 0.68rem; color: #94a3b8;">
+            <span>MIỄN PHÍ · ĐẸP TRÊN ĐIỆN THOẠI</span>
+            <span>SÁNG &amp; TỐI</span>
+        </div>
+    </div>
+
+    <div class="auth-form-panel">
+        <div class="d-md-none d-flex align-items-center justify-content-center gap-2 mb-3">
+            <img src="~/icons/icon.svg" alt="TaskFlow" style="width: 36px; height: 36px;" />
+            <span class="font-editorial fw-bold fs-3">TaskFlow</span>
+        </div>
+
+        <div class="font-mono-meta text-muted mb-1" style="font-size: 0.7rem; letter-spacing: 0.08em;">ĐĂNG KÝ THÀNH VIÊN</div>
+        <h3 class="font-editorial fw-bold mb-1">Tạo tài khoản mới</h3>
+        <p class="text-muted small mb-4">Chỉ cần vài dòng cơ bản để mở không gian làm việc của riêng bạn.</p>
+
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label small fw-semibold">Họ và tên</label>
+                <div class="input-group">
+                    <span class="input-group-text border-end-0"><i class="bi bi-person"></i></span>
+                    <input asp-for="FullName" class="form-control border-start-0" autocomplete="name" placeholder="Nguyễn Văn A" />
+                </div>
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label small fw-semibold">Email</label>
+                <div class="input-group">
+                    <span class="input-group-text border-end-0"><i class="bi bi-envelope"></i></span>
+                    <input asp-for="Email" class="form-control border-start-0" autocomplete="email" placeholder="ten@example.com" />
+                </div>
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label small fw-semibold">Mật khẩu</label>
+                <div class="input-group">
+                    <span class="input-group-text border-end-0"><i class="bi bi-lock"></i></span>
+                    <input asp-for="Password" class="form-control border-start-0 border-end-0" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" />
+                    <button type="button" class="btn btn-light border border-start-0 text-muted btn-toggle-pass" tabindex="-1" aria-label="Hiện hoặc ẩn mật khẩu">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="ConfirmPassword" class="form-label small fw-semibold">Xác nhận mật khẩu</label>
+                <div class="input-group">
+                    <span class="input-group-text border-end-0"><i class="bi bi-shield-check"></i></span>
+                    <input asp-for="ConfirmPassword" class="form-control border-start-0 border-end-0" autocomplete="new-password" placeholder="Nhập lại mật khẩu" />
+                    <button type="button" class="btn btn-light border border-start-0 text-muted btn-toggle-pass" tabindex="-1" aria-label="Hiện hoặc ẩn mật khẩu xác nhận">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn-sand-pill w-100 py-2">
+                <span>Tạo tài khoản miễn phí</span>
+                <i class="bi bi-arrow-right"></i>
+            </button>
+        </form>
+
+        <div class="text-center mt-4 pt-3 border-top small text-muted">
+            Đã có tài khoản? <a asp-action="Login" class="fw-semibold text-decoration-none">Đăng nhập ngay</a>
+            <div class="mt-2"><a asp-controller="Home" asp-action="Welcome" class="text-muted text-decoration-none" style="font-size: 0.76rem;">&larr; Về trang giới thiệu</a></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('.btn-toggle-pass').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const input = btn.previousElementSibling;
+                if (!input) return;
+                const isPwd = input.type === 'password';
+                input.type = isPwd ? 'text' : 'password';
+                btn.querySelector('i').className = isPwd ? 'bi bi-eye-slash' : 'bi bi-eye';
+            });
+        });
+    </script>
+}

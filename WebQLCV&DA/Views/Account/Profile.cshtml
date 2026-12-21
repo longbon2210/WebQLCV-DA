@@ -1,0 +1,134 @@
+@model WebQLCV_DA.Models.AccountProfilePageViewModel
+@{
+    ViewData["Title"] = "Hồ sơ & Nhắc việc";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0 fw-bold">Hồ sơ &amp; Cài đặt nhắc việc</h3>
+        <small class="text-muted">Quản lý thông tin tài khoản, nhận nhắc hạn qua Telegram và bảo mật mật khẩu</small>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Về Tổng quan</a>
+</div>
+
+<div class="row g-4">
+    <!-- Cột 1: Thông tin cá nhân & Nhắc hạn Telegram -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold py-3">
+                <i class="bi bi-person-circle me-2 text-primary"></i>Thông tin &amp; Nhắc hạn thông minh
+            </div>
+            <div class="card-body">
+                @if (TempData["ProfileSuccess"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+                        <i class="bi bi-check-circle me-1"></i>@TempData["ProfileSuccess"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                    </div>
+                }
+                @if (TempData["ProfileError"] != null)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show py-2 small" role="alert">
+                        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["ProfileError"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                    </div>
+                }
+
+                <form asp-action="UpdateProfile" method="post">
+                    <div class="mb-3">
+                        <label asp-for="Profile.Email" class="form-label small fw-semibold">Email đăng nhập</label>
+                        <input asp-for="Profile.Email" class="form-control bg-light" readonly />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Profile.FullName" class="form-label small fw-semibold">Họ và tên hiển thị</label>
+                        <input asp-for="Profile.FullName" class="form-control" autocomplete="name" />
+                        <span asp-validation-for="Profile.FullName" class="text-danger small"></span>
+                    </div>
+
+                    <hr />
+                    <h6 class="fw-bold mb-2"><i class="bi bi-telegram text-info me-1"></i>Nhắc hạn tự động qua Telegram &amp; Bản tin sáng</h6>
+
+                    <div class="mb-3">
+                        <label asp-for="Profile.TelegramChatId" class="form-label small fw-semibold">Telegram Chat ID của bạn</label>
+                        <input asp-for="Profile.TelegramChatId" class="form-control" placeholder="VD: 123456789 (Lấy từ @@userinfobot trên Telegram)" />
+                        <span asp-validation-for="Profile.TelegramChatId" class="text-danger small"></span>
+                        <div class="form-text">
+                            Khi có công việc sắp trễ hạn (hôm nay / ngày mai), hệ thống sẽ gửi tin nhắn thẳng về điện thoại qua Telegram.
+                            @if (!Model.TelegramBotConfigured)
+                            {
+                                <span class="text-warning-emphasis d-block mt-1">
+                                    <i class="bi bi-info-circle"></i> Ghi chú cho quản trị viên: Điền <code>Notifications:TelegramBotToken</code> trong <code>appsettings.json</code> để kích hoạt Bot.
+                                </span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="Profile.EnableDailyDigest" class="form-check-input" />
+                        <label asp-for="Profile.EnableDailyDigest" class="form-check-label small">
+                            Gửi <strong>Tóm tắt việc cần làm lúc 7h00 sáng</strong> mỗi ngày (Daily Digest)
+                        </label>
+                    </div>
+
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
+                    </div>
+                </form>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Profile.TelegramChatId))
+                {
+                    <form asp-action="TestTelegram" method="post" class="mt-2">
+                        <button type="submit" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-send me-1"></i>Gửi tin nhắn Telegram thử nghiệm
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột 2: Đổi mật khẩu -->
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-bold py-3">
+                <i class="bi bi-shield-lock me-2 text-primary"></i>Đổi mật khẩu
+            </div>
+            <div class="card-body">
+                @if (TempData["PasswordSuccess"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+                        <i class="bi bi-check-circle me-1"></i>@TempData["PasswordSuccess"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                    </div>
+                }
+
+                <form asp-action="ChangePassword" method="post">
+                    <div class="mb-3">
+                        <label asp-for="PasswordForm.CurrentPassword" class="form-label small fw-semibold">Mật khẩu hiện tại</label>
+                        <input asp-for="PasswordForm.CurrentPassword" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="PasswordForm.CurrentPassword" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PasswordForm.NewPassword" class="form-label small fw-semibold">Mật khẩu mới</label>
+                        <input asp-for="PasswordForm.NewPassword" class="form-control" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" />
+                        <span asp-validation-for="PasswordForm.NewPassword" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PasswordForm.ConfirmNewPassword" class="form-label small fw-semibold">Xác nhận mật khẩu mới</label>
+                        <input asp-for="PasswordForm.ConfirmNewPassword" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="PasswordForm.ConfirmNewPassword" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-outline-primary">Cập nhật mật khẩu</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

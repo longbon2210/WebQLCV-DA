@@ -1,0 +1,266 @@
+@using WebQLCV_DA.Helpers
+@model WebQLCV_DA.Models.ProjectReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo - " + Model.ProjectName;
+}
+
+<!-- Header & Breadcrumb -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a asp-controller="Workspaces" asp-action="Index" class="text-decoration-none text-muted">Workspaces</a></li>
+                <li class="breadcrumb-item"><a asp-controller="Workspaces" asp-action="Details" asp-route-id="@Model.WorkspaceId" class="text-decoration-none text-muted">@Model.WorkspaceName</a></li>
+                <li class="breadcrumb-item"><a asp-action="Board" asp-route-id="@Model.ProjectId" class="text-decoration-none text-muted">@Model.ProjectName</a></li>
+                <li class="breadcrumb-item active fw-semibold">Báo cáo</li>
+            </ol>
+        </nav>
+        <h3 class="mb-0 fw-bold">Báo cáo tiến độ: @Model.ProjectName</h3>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <div class="view-switcher">
+            <a asp-action="Board" asp-route-id="@Model.ProjectId" class="view-switcher-btn">
+                <i class="bi bi-kanban"></i><span>Kanban</span>
+            </a>
+            <a asp-action="Calendar" asp-route-id="@Model.ProjectId" class="view-switcher-btn">
+                <i class="bi bi-calendar3"></i><span>Lịch Deadline</span>
+            </a>
+            <a asp-action="Report" asp-route-id="@Model.ProjectId" class="view-switcher-btn active">
+                <i class="bi bi-bar-chart"></i><span>Báo cáo</span>
+            </a>
+        </div>
+        <a asp-action="ExportCsv" asp-route-id="@Model.ProjectId" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i> Xuất Excel (CSV)
+        </a>
+        <a asp-action="Settings" asp-route-id="@Model.ProjectId" class="btn btn-outline-secondary btn-sm"><i class="bi bi-gear me-1"></i> Cài đặt</a>
+    </div>
+</div>
+
+<!-- 4 Thẻ KPI tổng quan -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-muted small fw-medium mb-1">Tổng công việc</div>
+                    <div class="fs-2 fw-bold text-dark lh-sm">@Model.TotalTasks</div>
+                </div>
+                <span class="kpi-icon-box bg-primary-subtle text-primary"><i class="bi bi-collection"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-success small fw-medium mb-1">Đã hoàn thành</div>
+                    <div class="fs-2 fw-bold text-success lh-sm">@Model.DoneTasks <span class="fs-6 fw-normal text-muted">(@Model.CompletionPercent%)</span></div>
+                </div>
+                <span class="kpi-icon-box bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-danger small fw-medium mb-1">Đang quá hạn</div>
+                    <div class="fs-2 fw-bold text-danger lh-sm">@Model.OverdueTasks</div>
+                </div>
+                <span class="kpi-icon-box bg-danger-subtle text-danger"><i class="bi bi-exclamation-circle"></i></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="kpi-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-warning-emphasis small fw-medium mb-1">Chưa giao người làm</div>
+                    <div class="fs-2 fw-bold text-warning-emphasis lh-sm">@Model.UnassignedTasks</div>
+                </div>
+                <span class="kpi-icon-box bg-warning-subtle text-warning-emphasis"><i class="bi bi-person-dash"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thanh tiến độ hoàn thành chung của dự án -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between small fw-semibold mb-2">
+            <span>Tỷ lệ hoàn thành chung</span>
+            <span>@Model.CompletionPercent%</span>
+        </div>
+        <div class="progress" style="height: 10px;" role="progressbar" aria-valuenow="@Model.CompletionPercent" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar bg-success" style="width: @Model.CompletionPercent%"></div>
+        </div>
+
+        @if (Model.HasAnyCost)
+        {
+            <div class="row g-3 mt-2 pt-3 border-top">
+                <div class="col-sm-4">
+                    <div class="text-muted small">Tổng ngân sách dự kiến</div>
+                    <div class="fs-5 fw-bold text-dark">@TaskProjectHelper.FormatVnd(Model.TotalEstimatedCost)</div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="text-muted small">Tổng chi phí thực tế / Đã thu</div>
+                    <div class="fs-5 fw-bold text-success">@TaskProjectHelper.FormatVnd(Model.TotalActualCost)</div>
+                </div>
+                <div class="col-sm-4">
+                    @{
+                        var diffCost = Model.TotalEstimatedCost - Model.TotalActualCost;
+                    }
+                    <div class="text-muted small">Chênh lệch (Dự kiến - Thực tế)</div>
+                    <div class="fs-5 fw-bold @(diffCost >= 0 ? "text-primary" : "text-danger")">
+                        @(diffCost >= 0 ? "+" : "")@TaskProjectHelper.FormatVnd(diffCost)
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.TotalTasks == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5 text-muted">
+            Chưa có công việc nào trong dự án để vẽ biểu đồ.
+        </div>
+    </div>
+}
+else
+{
+    <!-- 3 Biểu đồ Chart.js -->
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header bg-white fw-bold py-3">Phân bố theo Cột trạng thái</div>
+                <div class="card-body d-flex align-items-center justify-content-center">
+                    <canvas id="chartByColumn" style="max-height: 280px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header bg-white fw-bold py-3">Phân bố theo Độ ưu tiên</div>
+                <div class="card-body">
+                    <canvas id="chartByPriority" style="max-height: 280px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-white fw-bold py-3">Khối lượng công việc theo Thành viên</div>
+                <div class="card-body">
+                    <canvas id="chartByMember" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.TotalTasks > 0)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            // Dữ liệu truyền từ C# Model sang JavaScript bằng Json.Serialize
+            const colLabels = @Html.Raw(Json.Serialize(Model.ColumnLabels));
+            const colCounts = @Html.Raw(Json.Serialize(Model.ColumnCounts));
+            const colColors = @Html.Raw(Json.Serialize(Model.ColumnColors));
+
+            const priorityLabels = @Html.Raw(Json.Serialize(Model.PriorityLabels));
+            const priorityCounts = @Html.Raw(Json.Serialize(Model.PriorityCounts));
+
+            const memberLabels = @Html.Raw(Json.Serialize(Model.MemberLabels));
+            const memberDone = @Html.Raw(Json.Serialize(Model.MemberDoneCounts));
+            const memberPending = @Html.Raw(Json.Serialize(Model.MemberPendingCounts));
+
+            function getChartTheme() {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                return {
+                    text: isDark ? '#cbd5e1' : '#475569',
+                    grid: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(15, 23, 42, 0.08)'
+                };
+            }
+
+            const reportCharts = [];
+            const themeC = getChartTheme();
+
+            // Biểu đồ 1: Doughnut theo cột
+            reportCharts.push(new Chart(document.getElementById('chartByColumn'), {
+                type: 'doughnut',
+                data: {
+                    labels: colLabels,
+                    datasets: [{
+                        data: colCounts,
+                        backgroundColor: colColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    animation: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: themeC.text } } }
+                }
+            }));
+
+            // Biểu đồ 2: Cột theo độ ưu tiên
+            reportCharts.push(new Chart(document.getElementById('chartByPriority'), {
+                type: 'bar',
+                data: {
+                    labels: priorityLabels,
+                    datasets: [{
+                        label: 'Số công việc',
+                        data: priorityCounts,
+                        backgroundColor: ['#94a3b8', '#3b82f6', '#f59e0b', '#dc2626'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    animation: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: themeC.text }, grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { stepSize: 1, color: themeC.text }, grid: { color: themeC.grid } }
+                    }
+                }
+            }));
+
+            // Biểu đồ 3: Cột chồng (Stacked Bar) theo thành viên
+            reportCharts.push(new Chart(document.getElementById('chartByMember'), {
+                type: 'bar',
+                data: {
+                    labels: memberLabels,
+                    datasets: [
+                        { label: 'Đã hoàn thành', data: memberDone, backgroundColor: '#198754', borderRadius: 4 },
+                        { label: 'Đang thực hiện / Chờ', data: memberPending, backgroundColor: '#3b82f6', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    animation: false,
+                    plugins: { legend: { labels: { color: themeC.text } } },
+                    scales: {
+                        x: { stacked: true, ticks: { color: themeC.text }, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, color: themeC.text }, grid: { color: themeC.grid } }
+                    }
+                }
+            }));
+
+            window.addEventListener('tf-theme-changed', () => {
+                const c = getChartTheme();
+                reportCharts.forEach(ch => {
+                    if (ch.options.plugins?.legend?.labels) ch.options.plugins.legend.labels.color = c.text;
+                    if (ch.options.scales?.x?.ticks) ch.options.scales.x.ticks.color = c.text;
+                    if (ch.options.scales?.y?.ticks) ch.options.scales.y.ticks.color = c.text;
+                    if (ch.options.scales?.y?.grid) ch.options.scales.y.grid.color = c.grid;
+                    ch.update('none');
+                });
+            });
+        </script>
+    }
+}

@@ -1,0 +1,39 @@
+@{
+    int statusCode = ViewBag.StatusCode is int c ? c : 404;
+    ViewData["Title"] = $"Lỗi {statusCode}";
+
+    var (title, message, icon) = statusCode switch
+    {
+        403 => ("Không có quyền truy cập", "Bạn không có quyền xem hoặc thao tác với nội dung này.", "bi-shield-lock text-warning"),
+        404 => ("Không tìm thấy nội dung", "Trang hoặc dữ liệu bạn yêu cầu không tồn tại hoặc đã bị xóa.", "bi-search text-primary"),
+        _ => ("Đã xảy ra lỗi", $"Yêu cầu không thể xử lý (Mã lỗi HTTP {statusCode}).", "bi-exclamation-triangle text-danger")
+    };
+}
+
+<div class="d-flex justify-content-center align-items-center py-5">
+    <div class="card shadow-sm text-center p-4 p-md-5" style="max-width: 480px; width: 100%;">
+        <div class="mb-3">
+            <i class="bi @icon" style="font-size: 3rem;"></i>
+        </div>
+        <span class="badge bg-light text-muted border mx-auto mb-2">HTTP @statusCode</span>
+        <h3 class="fw-bold mb-2">@title</h3>
+        <p class="text-muted mb-4">@message</p>
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Workspaces" asp-action="Index" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-grid-1x2 me-1"></i> Về danh sách Workspaces
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập
+                </a>
+            }
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="history.back()">
+                ← Quay lại
+            </button>
+        </div>
+    </div>
+</div>

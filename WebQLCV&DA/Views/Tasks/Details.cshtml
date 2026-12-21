@@ -1,0 +1,444 @@
+@using WebQLCV_DA.Helpers
+@using WebQLCV_DA.Models
+@model TaskItem
+@{
+    ViewData["Title"] = Model.Title;
+    var role = (ProjectRole)ViewBag.EffectiveRole;
+    bool canEdit = role != ProjectRole.Viewer;
+    bool isModal = ViewBag.IsModal is bool m && m;
+    int currentUserId = ViewBag.CurrentUserId is int uid ? uid : 0;
+    var columns = Model.Project?.Columns.OrderBy(c => c.Position).ToList() ?? new List<BoardColumn>();
+    var allLabels = Model.Project?.Labels.OrderBy(l => l.Name).ToList() ?? new List<Label>();
+    var assignableUsers = ViewBag.AssignableUsers as List<User> ?? new List<User>();
+    var selectedLabelIds = Model.TaskLabels.Select(tl => tl.LabelId).ToHashSet();
+
+    var subtasks = Model.Subtasks.OrderBy(s => s.Position).ToList();
+    int totalSubtasks = subtasks.Count;
+    int doneSubtasks = subtasks.Count(s => s.IsDone);
+    int subtaskPercent = totalSubtasks == 0 ? 0 : (doneSubtasks * 100 / totalSubtasks);
+    var attachments = Model.Attachments.OrderByDescending(a => a.CreatedAt).ToList();
+    var activities = Model.Activities.OrderByDescending(a => a.CreatedAt).Take(15).ToList();
+    var comments = Model.Comments.OrderByDescending(c => c.CreatedAt).ToList();
+}
+
+@if (!isModal)
+{
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-controller="Projects" asp-action="Board" asp-route-id="@Model.ProjectId" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Bảng @Model.Project?.Name
+            </a>
+            <a asp-controller="Projects" asp-action="Calendar" asp-route-id="@Model.ProjectId" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-calendar3 me-1"></i> Lịch Deadline
+            </a>
+        </div>
+        @if (canEdit)
+        {
+            <div class="d-flex gap-2">
+                <form asp-action="Duplicate" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-copy me-1"></i>Nhân bản</button>
+                </form>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Xóa vĩnh viễn công việc này?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Xóa công việc</button>
+                </form>
+            </div>
+        }
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
+        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="@(isModal ? "col-12" : "col-lg-8") mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form asp-action="Edit" method="post" target="@(isModal ? "_top" : "_self")">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="returnToBoard" value="@(isModal ? "true" : "false")" />
+
+                    <div class="mb-3">
+                        <label for="taskTitle" class="form-label fw-bold">Tiêu đề công việc</label>
+                        <input id="taskTitle" type="text" name="title" value="@Model.Title" class="form-control" required maxlength="200" disabled="@(!canEdit)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="taskDescription" class="form-label fw-bold">Mô tả chi tiết</label>
+                        <textarea id="taskDescription" name="description" class="form-control" rows="4" disabled="@(!canEdit)" placeholder="Nhập mô tả yêu cầu, địa chỉ giao hàng, link tài liệu...">@Model.Description</textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label for="taskColumnId" class="form-label fw-bold">Trạng thái (Cột)</label>
+                            <select id="taskColumnId" name="columnId" class="form-select" disabled="@(!canEdit)">
+                                @foreach (var col in columns)
+                                {
+                                    <option value="@col.Id" selected="@(Model.ColumnId == col.Id)">
+                                        @col.Name @(TaskProjectHelper.IsDoneColumn(col) ? "✓" : "")
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <label for="taskPriority" class="form-label fw-bold">Độ ưu tiên</label>
+                            <select id="taskPriority" name="priority" class="form-select" disabled="@(!canEdit)">
+                                @foreach (TaskPriority p in Enum.GetValues(typeof(TaskPriority)))
+                                {
+                                    <option value="@p" selected="@(Model.Priority == p)">@TaskProjectHelper.GetPriorityLabel(p)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <label for="taskAssigneeId" class="form-label fw-bold">Người thực hiện</label>
+                            <select id="taskAssigneeId" name="assigneeId" class="form-select" disabled="@(!canEdit)">
+                                <option value="">-- Chưa giao --</option>
+                                @foreach (var u in assignableUsers)
+                                {
+                                    <option value="@u.Id" selected="@(Model.AssigneeId == u.Id)">@u.FullName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label for="taskStartDate" class="form-label fw-bold">Ngày bắt đầu</label>
+                            <input id="taskStartDate" type="date" name="startDate" value="@(Model.StartDate?.ToString("yyyy-MM-dd"))" class="form-control" disabled="@(!canEdit)" />
+                        </div>
+                        <div class="col-sm-4">
+                            <label for="taskDueDate" class="form-label fw-bold">Hạn chót</label>
+                            <input id="taskDueDate" type="date" name="dueDate" value="@(Model.DueDate?.ToString("yyyy-MM-dd"))" class="form-control" disabled="@(!canEdit)" />
+                        </div>
+                        <div class="col-sm-4">
+                            <label for="taskRecurrence" class="form-label fw-bold"><i class="bi bi-arrow-repeat text-primary me-1"></i>Định kỳ lặp lại</label>
+                            <select id="taskRecurrence" name="recurrence" class="form-select" disabled="@(!canEdit)">
+                                @foreach (RecurrenceRule r in Enum.GetValues(typeof(RecurrenceRule)))
+                                {
+                                    <option value="@r" selected="@(Model.Recurrence == r)">@TaskProjectHelper.GetRecurrenceLabel(r)</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Khối Chi phí / Ngân sách thực tế phục vụ Du lịch, Đơn hàng, Mua sắm -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="taskEstimatedCost" class="form-label fw-bold"><i class="bi bi-wallet2 text-muted me-1"></i>Chi phí dự kiến (VNĐ)</label>
+                            <input id="taskEstimatedCost" type="number" name="estimatedCost" min="0" step="1000"
+                                   value="@(Model.EstimatedCost?.ToString("0"))" class="form-control" placeholder="VD: 500000" disabled="@(!canEdit)" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="taskActualCost" class="form-label fw-bold"><i class="bi bi-cash-coin text-success me-1"></i>Chi phí thực tế / Đã thu (VNĐ)</label>
+                            <input id="taskActualCost" type="number" name="actualCost" min="0" step="1000"
+                                   value="@(Model.ActualCost?.ToString("0"))" class="form-control" placeholder="VD: 480000" disabled="@(!canEdit)" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nhãn phân loại</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            @if (!allLabels.Any())
+                            {
+                                <span class="text-muted small">Chưa có nhãn nào trong dự án.</span>
+                            }
+                            @foreach (var lbl in allLabels)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="selectedLabelIds" value="@lbl.Id" id="lbl_@lbl.Id"
+                                           checked="@selectedLabelIds.Contains(lbl.Id)" disabled="@(!canEdit)" />
+                                    <label class="form-check-label" for="lbl_@lbl.Id">
+                                        <span class="badge" style="background-color: @lbl.Color;">@lbl.Name</span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (canEdit)
+                    {
+                        <div class="d-flex justify-content-between align-items-center">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Lưu thay đổi</button>
+                            @if (isModal)
+                            {
+                                <a asp-action="Details" asp-route-id="@Model.Id" target="_top" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-arrows-fullscreen me-1"></i>Mở trang đầy đủ
+                                </a>
+                            }
+                        </div>
+                    }
+                </form>
+            </div>
+        </div>
+
+        <!-- Khối 1: Checklist / Việc con (Subtasks) -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <span class="fw-bold"><i class="bi bi-check2-square me-2 text-primary"></i>Các bước cần làm (Checklist)</span>
+                <span class="badge bg-light text-muted border">@doneSubtasks / @totalSubtasks (@subtaskPercent%)</span>
+            </div>
+            <div class="card-body">
+                @if (totalSubtasks > 0)
+                {
+                    <div class="progress mb-3" style="height: 8px;" role="progressbar" aria-valuenow="@subtaskPercent" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar @(subtaskPercent == 100 ? "bg-success" : "bg-primary")" style="width: @subtaskPercent%"></div>
+                    </div>
+
+                    <ul class="list-group list-group-flush mb-3">
+                        @foreach (var sub in subtasks)
+                        {
+                            <li class="list-group-item d-flex align-items-center justify-content-between gap-2 px-0">
+                                <form asp-action="ToggleSubtask" method="post" class="d-flex align-items-center gap-2 flex-grow-1 m-0">
+                                    <input type="hidden" name="subtaskId" value="@sub.Id" />
+                                    <input class="form-check-input mt-0" type="checkbox" id="sub_@sub.Id"
+                                           checked="@sub.IsDone" disabled="@(!canEdit)" onchange="this.form.submit()" />
+                                    <label for="sub_@sub.Id" class="form-check-label @(sub.IsDone ? "text-decoration-line-through text-muted" : "")" style="cursor: @(canEdit ? "pointer" : "default")">
+                                        @sub.Title
+                                    </label>
+                                </form>
+
+                                @if (canEdit)
+                                {
+                                    <form asp-action="DeleteSubtask" method="post" class="m-0" onsubmit="return confirm('Xóa bước checklist này?');">
+                                        <input type="hidden" name="subtaskId" value="@sub.Id" />
+                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none" title="Xóa bước này" aria-label="Xóa @sub.Title">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted small mb-3">Chưa có bước nhỏ nào. Hãy chia nhỏ công việc thành các bước dễ theo dõi.</p>
+                }
+
+                @if (canEdit)
+                {
+                    <form asp-action="AddSubtask" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="taskId" value="@Model.Id" />
+                        <input type="text" name="title" class="form-control form-control-sm" placeholder="Thêm bước thực hiện..." aria-label="Nội dung việc con mới" required maxlength="200" />
+                        <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">+ Thêm bước</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <!-- Khối 2: Đính kèm Hình ảnh / Hóa đơn / Tài liệu -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <span class="fw-bold"><i class="bi bi-paperclip me-2 text-primary"></i>Hình ảnh &amp; Tệp đính kèm (@attachments.Count)</span>
+                <small class="text-muted">Tối đa 10 MB / tệp</small>
+            </div>
+            <div class="card-body">
+                @if (canEdit)
+                {
+                    <form asp-action="UploadAttachment" method="post" enctype="multipart/form-data" class="d-flex gap-2 mb-3 flex-wrap">
+                        <input type="hidden" name="taskId" value="@Model.Id" />
+                        <input type="file" name="file" class="form-control form-control-sm flex-grow-1"
+                               accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip" required />
+                        <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">
+                            <i class="bi bi-cloud-upload me-1"></i>Tải lên
+                        </button>
+                    </form>
+                }
+
+                @if (!attachments.Any())
+                {
+                    <p class="text-muted small mb-0">Chưa có tệp đính kèm (ảnh hóa đơn, vé máy bay, tài liệu...).</p>
+                }
+                else
+                {
+                    <div class="row g-2">
+                        @foreach (var att in attachments)
+                        {
+                            bool isImg = att.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+                            bool canDelAtt = canEdit && (att.UploadedById == currentUserId || role == ProjectRole.PM);
+                            var sizeKb = Math.Max(1, att.FileSizeBytes / 1024);
+
+                            <div class="col-sm-6">
+                                <div class="border rounded-3 p-2 d-flex align-items-center gap-2 bg-light bg-opacity-50 h-100">
+                                    @if (isImg)
+                                    {
+                                        <a href="@att.FilePath" target="_blank" class="flex-shrink-0">
+                                            <img src="@att.FilePath" alt="@att.OriginalFileName"
+                                                 style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px;" />
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a href="@att.FilePath" target="_blank" class="kpi-icon-box bg-primary-subtle text-primary text-decoration-none">
+                                            <i class="bi bi-file-earmark-text"></i>
+                                        </a>
+                                    }
+                                    <div class="min-w-0 flex-grow-1">
+                                        <a href="@att.FilePath" target="_blank" class="small fw-semibold text-decoration-none d-block text-truncate">
+                                            @att.OriginalFileName
+                                        </a>
+                                        <div class="text-muted" style="font-size: 0.7rem;">
+                                            @sizeKb KB &bull; @TaskProjectHelper.ToVietnamTime(att.CreatedAt).ToString("dd/MM HH:mm")
+                                        </div>
+                                    </div>
+                                    @if (canDelAtt)
+                                    {
+                                        <form asp-action="DeleteAttachment" method="post" class="m-0" onsubmit="return confirm('Xóa tệp đính kèm này?');">
+                                            <input type="hidden" name="attachmentId" value="@att.Id" />
+                                            <button type="submit" class="btn btn-sm btn-link text-danger p-1" title="Xóa tệp">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Khối 3: Bình luận trao đổi & Nhắc tên @@thanh_vien -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-white fw-bold py-3">
+                <i class="bi bi-chat-dots me-2 text-primary"></i>Trao đổi &amp; Bình luận (@comments.Count)
+            </div>
+            <div class="card-body">
+                <form asp-action="AddComment" method="post" class="mb-4">
+                    <input type="hidden" name="taskId" value="@Model.Id" />
+                    <label for="commentContent" class="form-label small text-muted">
+                        Viết bình luận mới (Gõ <code>@@Tên</code> để nhắc trực tiếp thành viên)
+                    </label>
+                    <textarea id="commentContent" name="content" class="form-control form-control-sm mb-2" rows="2" placeholder="Nhập nội dung trao đổi..." required maxlength="2000"></textarea>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var u in assignableUsers.Take(5))
+                            {
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 text-muted btn-mention-chip"
+                                        style="font-size: 0.72rem;" data-mention="@@@u.FullName ">
+                                    @@@u.FullName
+                                </button>
+                            }
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-send me-1"></i> Gửi bình luận</button>
+                    </div>
+                </form>
+
+                @if (!comments.Any())
+                {
+                    <p class="text-muted small mb-0 text-center py-2">Chưa có bình luận nào trong công việc này.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var c in comments)
+                        {
+                            var author = c.User?.FullName ?? "Người dùng";
+                            var authorInitial = string.IsNullOrWhiteSpace(author) ? "?" : author.Trim()[0].ToString().ToUpper();
+                            bool canDeleteComment = c.UserId == currentUserId || role == ProjectRole.PM;
+
+                            <div class="d-flex gap-2 rounded-3 p-3 bg-light bg-opacity-50 border">
+                                <span class="avatar-circle avatar-circle-sm mt-1">@authorInitial</span>
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <span class="fw-semibold small">@author</span>
+                                            <span class="text-muted ms-2" style="font-size: 0.75rem;">@TaskProjectHelper.ToVietnamTime(c.CreatedAt).ToString("dd/MM/yyyy HH:mm")</span>
+                                        </div>
+                                        @if (canDeleteComment)
+                                        {
+                                            <form asp-action="DeleteComment" method="post" class="m-0" onsubmit="return confirm('Xóa bình luận này?');">
+                                                <input type="hidden" name="commentId" value="@c.Id" />
+                                                <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none small" title="Xóa bình luận">Xóa</button>
+                                            </form>
+                                        }
+                                    </div>
+                                    <div class="small mt-1" style="white-space: pre-line;">@c.Content</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (!isModal)
+    {
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header fw-bold">Thông tin chung</div>
+                <div class="card-body small">
+                    <p class="mb-1"><strong>Người tạo:</strong> @Model.CreatedBy?.FullName</p>
+                    <p class="mb-1"><strong>Ngày tạo:</strong> @TaskProjectHelper.ToVietnamTime(Model.CreatedAt).ToString("dd/MM/yyyy HH:mm")</p>
+                    <p class="mb-0"><strong>Cập nhật cuối:</strong> @TaskProjectHelper.ToVietnamTime(Model.UpdatedAt).ToString("dd/MM/yyyy HH:mm")</p>
+                </div>
+            </div>
+
+            @if (canEdit)
+            {
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header fw-bold">Tạo nhanh nhãn mới</div>
+                    <div class="card-body">
+                        <form asp-action="CreateLabel" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                            <input type="hidden" name="returnTaskId" value="@Model.Id" />
+                            <input type="text" name="name" class="form-control form-control-sm" placeholder="Tên nhãn..." aria-label="Tên nhãn mới" required maxlength="50" />
+                            <input type="color" name="color" value="#198754" class="form-control form-control-color form-control-sm" aria-label="Màu nhãn mới" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary">+</button>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            <!-- Khối Nhật ký hoạt động (Activity Log) -->
+            <div class="card shadow-sm">
+                <div class="card-header fw-bold"><i class="bi bi-clock-history me-1 text-primary"></i>Nhật ký hoạt động</div>
+                <div class="card-body small">
+                    @if (!activities.Any())
+                    {
+                        <div class="text-muted">Chưa có lịch sử thay đổi được ghi nhận.</div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-column gap-2">
+                            @foreach (var act in activities)
+                            {
+                                <div class="border-bottom pb-2">
+                                    <div><strong>@(act.User?.FullName ?? "Thành viên")</strong> @act.ActionText</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">@TaskProjectHelper.ToVietnamTime(act.CreatedAt).ToString("dd/MM/yyyy HH:mm")</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.btn-mention-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ta = document.getElementById('commentContent');
+                if (!ta) return;
+                ta.value = (ta.value ? ta.value + ' ' : '') + btn.dataset.mention;
+                ta.focus();
+            });
+        });
+    </script>
+}
