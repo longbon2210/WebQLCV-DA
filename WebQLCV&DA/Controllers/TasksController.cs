@@ -16,7 +16,6 @@ namespace WebQLCV_DA.Controllers
 		public List<int> OrderedTaskIds { get; set; } = new();
 	}
 
-	// Dữ liệu nhận từ AJAX khi kéo thả hoặc chỉnh ngày trực tiếp trên Lịch Deadline
 	public class RescheduleTaskRequest
 	{
 		public int TaskId { get; set; }
@@ -33,7 +32,7 @@ namespace WebQLCV_DA.Controllers
 			".pdf", ".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt", ".zip"
 		};
 
-		private const long MaxAttachmentBytes = 10 * 1024 * 1024; // 10 MB
+		private const long MaxAttachmentBytes = 10 * 1024 * 1024;
 
 		private readonly AppDbContext _context;
 		private readonly IWebHostEnvironment _env;
@@ -52,7 +51,6 @@ namespace WebQLCV_DA.Controllers
 
 		private string GetCurrentUserName() => User.Identity?.Name ?? "Ai đó";
 
-		// Helper tạo thông báo cho 1 người dùng cụ thể; bỏ qua nếu tự thao tác lên việc của chính mình
 		private void AddNotification(int? targetUserId, int actorUserId, string message, string linkUrl)
 		{
 			if (!targetUserId.HasValue || targetUserId.Value <= 0 || targetUserId.Value == actorUserId)
@@ -66,7 +64,6 @@ namespace WebQLCV_DA.Controllers
 			});
 		}
 
-		// Helper ghi lại Nhật ký hoạt động (Activity Log) của công việc
 		private void LogActivity(int taskItemId, int actorUserId, string actionText)
 		{
 			if (taskItemId <= 0 || actorUserId <= 0 || string.IsNullOrWhiteSpace(actionText))
@@ -80,10 +77,6 @@ namespace WebQLCV_DA.Controllers
 			});
 		}
 
-		/// <summary>
-		/// NOTE: Khi 1 công việc có cấu hình Lặp lại (Hàng ngày/tuần/tháng) vừa chuyển sang cột Hoàn thành,
-		/// tự động sinh bản sao cho kỳ kế tiếp ở cột đầu tiên của dự án (chỉ sinh đúng 1 lần cho mỗi kỳ).
-		/// </summary>
 		private async Task<TaskItem?> SpawnNextRecurrenceIfNeededAsync(TaskItem task, BoardColumn targetCol, int actorUserId)
 		{
 			if (task.Recurrence == RecurrenceRule.None || task.RecurrenceGenerated)
@@ -191,11 +184,6 @@ namespace WebQLCV_DA.Controllers
 			return (project, role);
 		}
 
-		// --- TÍNH NĂNG ĐỜI SỐNG: TẠO NHANH CÔNG VIỆC MỌI NƠI (GLOBAL QUICK CAPTURE) ---
-
-		/// <summary>
-		/// Trả về danh sách các Dự án mà người dùng có quyền thêm việc cho Modal "+ Thêm việc nhanh" trên thanh Topbar.
-		/// </summary>
 		[HttpGet]
 		public async Task<IActionResult> QuickCaptureTargets()
 		{
@@ -218,11 +206,6 @@ namespace WebQLCV_DA.Controllers
 			return Json(new { projects });
 		}
 
-		/// <summary>
-		/// Lưu nhanh 1 công việc từ bất kỳ trang nào chỉ trong 3 giây.
-		/// Nếu người dùng chưa chọn Dự án (hoặc tài khoản mới tinh chưa có Workspace), hệ thống tự khởi tạo
-		/// "Không gian cá nhân" -> "Hộp thư việc cá nhân" để cất việc ngay lập tức, không làm đứt mạch suy nghĩ.
-		/// </summary>
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> QuickCapture(
@@ -251,7 +234,6 @@ namespace WebQLCV_DA.Controllers
 				}
 			}
 
-			// Tự động lấy hoặc tạo "Hộp thư việc cá nhân" nếu chưa chọn dự án
 			targetProject ??= await EnsurePersonalInboxProjectAsync(userId);
 
 			var targetColumn = await _context.BoardColumns
@@ -370,7 +352,6 @@ namespace WebQLCV_DA.Controllers
 			return inboxProj;
 		}
 
-		// Tạo nhanh Task ngay trên cột Kanban
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> QuickCreate(int projectId, int columnId, string title)
@@ -412,7 +393,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction("Board", "Projects", new { id = projectId });
 		}
 
-		// Xem & Sửa chi tiết Task (Hỗ trợ cả trang đầy đủ lẫn chế độ Drawer trượt ngang ?modal=true trên Kanban)
 		[HttpGet]
 		public async Task<IActionResult> Details(int id, bool modal = false)
 		{
@@ -462,7 +442,6 @@ namespace WebQLCV_DA.Controllers
 			return View(task);
 		}
 
-		// Lưu chỉnh sửa chi tiết Task
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Edit(
@@ -575,7 +554,6 @@ namespace WebQLCV_DA.Controllers
 
 			await _context.SaveChangesAsync();
 
-			// Nếu công việc có chu kỳ lặp lại và vừa chuyển sang cột Hoàn thành -> sinh kỳ tiếp theo
 			if (columnId != oldColumnId)
 			{
 				var spawned = await SpawnNextRecurrenceIfNeededAsync(task, targetCol, userId);
@@ -595,7 +573,6 @@ namespace WebQLCV_DA.Controllers
 				: RedirectToAction(nameof(Details), new { id });
 		}
 
-		// API Kéo-Thả (Drag & Drop) cập nhật cột & thứ tự thẻ
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Move([FromBody] MoveTaskRequest req)
@@ -661,8 +638,6 @@ namespace WebQLCV_DA.Controllers
 
 			return Ok(new { success = true, spawnedRecurring });
 		}
-
-		// --- ĐÍNH KÈM HÌNH ẢNH / TÀI LIỆU TRONG TASK ---
 
 		[HttpPost]
 		[ValidateAntiForgeryToken]
@@ -742,14 +717,13 @@ namespace WebQLCV_DA.Controllers
 
 			if (att.UploadedById != userId && role != ProjectRole.PM) return Forbid();
 
-			// Xóa tệp vật lý an toàn (chỉ cho phép xóa trong thư mục wwwroot/uploads/tasks)
 			if (!string.IsNullOrWhiteSpace(att.FilePath) && att.FilePath.StartsWith("/uploads/tasks/", StringComparison.OrdinalIgnoreCase))
 			{
 				var fileNameOnly = Path.GetFileName(att.FilePath);
 				var fullPath = Path.Combine(_env.WebRootPath, "uploads", "tasks", fileNameOnly);
 				if (System.IO.File.Exists(fullPath))
 				{
-					try { System.IO.File.Delete(fullPath); } catch { /* Bỏ qua nếu file đang bị khóa tạm */ }
+					try { System.IO.File.Delete(fullPath); } catch {  }
 				}
 			}
 
@@ -763,7 +737,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Details), new { id = taskId });
 		}
 
-		// Nhân bản Task
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Duplicate(int id)
@@ -823,7 +796,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction("Board", "Projects", new { id = source.ProjectId });
 		}
 
-		// Xóa Task
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Delete(int id)
@@ -843,7 +815,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction("Board", "Projects", new { id = projectId });
 		}
 
-		// Tạo Nhãn (Label) cho Project
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> CreateLabel(int projectId, int? returnTaskId, string name, string color)
@@ -869,7 +840,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction("Board", "Projects", new { id = projectId });
 		}
 
-		// Xóa Nhãn
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> DeleteLabel(int projectId, int labelId)
@@ -894,7 +864,6 @@ namespace WebQLCV_DA.Controllers
 
 		private static bool IsDoneColumn(BoardColumn? col) => TaskProjectHelper.IsDoneColumn(col);
 
-		// Trang Việc của tôi (My Tasks)
 		[HttpGet]
 		public async Task<IActionResult> MyTasks(
 			string filter = "all",
@@ -999,7 +968,6 @@ namespace WebQLCV_DA.Controllers
 			return View(result);
 		}
 
-		// Đổi trạng thái (cột) nhanh trực tiếp từ trang My Tasks
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> QuickChangeColumn(int taskId, int columnId, string? returnUrl = null)
@@ -1055,8 +1023,6 @@ namespace WebQLCV_DA.Controllers
 
 			return RedirectToAction(nameof(MyTasks));
 		}
-
-		// --- QUẢN LÝ CHECKLIST (SUBTASKS) ---
 
 		[HttpPost]
 		[ValidateAntiForgeryToken]
@@ -1134,8 +1100,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Details), new { id = taskId });
 		}
 
-		// --- QUẢN LÝ BÌNH LUẬN (COMMENTS + NHẮC TÊN @MENTION) ---
-
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> AddComment(int taskId, string content)
@@ -1177,7 +1141,6 @@ namespace WebQLCV_DA.Controllers
 				notifiedUsers.Add(task.CreatedById);
 			}
 
-			// NOTE: Phát hiện nhắc tên @email hoặc @HoTen trong nội dung bình luận để bắn chuông riêng cho đồng đội
 			if (trimmed.Contains('@'))
 			{
 				var wsUsers = await _context.WorkspaceMembers
@@ -1228,8 +1191,6 @@ namespace WebQLCV_DA.Controllers
 
 			return RedirectToAction(nameof(Details), new { id = taskId });
 		}
-
-		// --- LỊCH DEADLINE CÁ NHÂN & DỜI NGÀY TRỰC TIẾP ---
 
 		[HttpGet]
 		public async Task<IActionResult> Calendar()

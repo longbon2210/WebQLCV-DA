@@ -37,11 +37,8 @@ namespace WebQLCV_DA.Models
 
 		public ProjectStatus Status { get; set; } = ProjectStatus.Active;
 
-		// false: mọi thành viên Workspace đều thấy | true: chỉ thành viên được mời vào Project mới thấy
 		public bool IsPrivate { get; set; } = false;
 
-		// NOTE: Mã chia sẻ link chỉ-xem (Read-only Public Link) cho khách/bạn bè không cần đăng ký tài khoản.
-		// Nếu null nghĩa là đang tắt chia sẻ công khai.
 		[MaxLength(40)]
 		public string? PublicShareToken { get; set; }
 

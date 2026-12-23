@@ -18,10 +18,6 @@ namespace WebQLCV_DA.Models
 		Urgent = 4
 	}
 
-	/// <summary>
-	/// Chu kỳ lặp lại tự động cho các công việc định kỳ trong đời sống
-	/// (VD: trả tiền điện hàng tháng, nhập hoa mỗi tuần, báo cáo cuối ngày).
-	/// </summary>
 	public enum RecurrenceRule
 	{
 		[Display(Name = "Không lặp lại")]
@@ -68,21 +64,16 @@ namespace WebQLCV_DA.Models
 		[DataType(DataType.Date)]
 		public DateTime? DueDate { get; set; }
 
-		// --- TÍNH NĂNG ĐỜI SỐNG 1: CÔNG VIỆC LẶP LẠI (RECURRING TASK) ---
 		public RecurrenceRule Recurrence { get; set; } = RecurrenceRule.None;
 
-		// Tránh nhân bản trùng lặp nhiều lần nếu người dùng kéo qua kéo lại cột Done
 		public bool RecurrenceGenerated { get; set; } = false;
 
-		// --- TÍNH NĂNG ĐỜI SỐNG 2: CHI PHÍ / NGÂN SÁCH TRÊN MỖI ĐẦU VIỆC (VNĐ) ---
-		// Phục vụ quản lý đơn hàng shop nhỏ, chi tiêu chuyến du lịch hoặc ngân sách sự kiện
 		[Column(TypeName = "decimal(18,2)")]
 		public decimal? EstimatedCost { get; set; }
 
 		[Column(TypeName = "decimal(18,2)")]
 		public decimal? ActualCost { get; set; }
 
-		// Lưu ngày đã gửi nhắc sắp đến hạn để Background Service không bắn thông báo lặp lại
 		public DateTime? LastDeadlineReminderUtc { get; set; }
 
 		public int Position { get; set; }
@@ -94,7 +85,6 @@ namespace WebQLCV_DA.Models
 
 		public ICollection<TaskLabel> TaskLabels { get; set; } = new List<TaskLabel>();
 
-		// Danh sách việc con (Checklist), bình luận, tệp đính kèm và nhật ký hoạt động
 		public ICollection<TaskSubtask> Subtasks { get; set; } = new List<TaskSubtask>();
 		public ICollection<TaskComment> Comments { get; set; } = new List<TaskComment>();
 		public ICollection<TaskAttachment> Attachments { get; set; } = new List<TaskAttachment>();

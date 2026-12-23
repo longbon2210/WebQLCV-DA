@@ -1,14 +1,6 @@
-// ============================================================================
-// TASKFLOW INTERACTIVE ENGINE (site.js)
-// - Động cơ nghiêng 3D (Interactive 3D Tilt + ánh sáng phản xạ đồng cổ)
-// - Cụm điêu khắc 3D xoay theo chuột (Parallax 3D) & bấm từng khối tương tác
-// - PWA Service Worker + Modal "+ Ghi việc mới" (phím tắt Q) + Web Notification
-// - Tự đóng mượt thông báo thành công + Đếm số mượt KPI
-// ============================================================================
 document.addEventListener('DOMContentLoaded', function () {
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // 1. ĐỘNG CƠ TƯƠNG TÁC 3D CHO THẺ ([data-tilt3d])
     if (!reduceMotion && window.matchMedia('(hover: hover)').matches) {
         document.querySelectorAll('[data-tilt3d]').forEach(function (card) {
             const maxTilt = parseFloat(card.dataset.tiltMax || '7');
@@ -35,7 +27,6 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
 
-        // 2. CỤM ĐIÊU KHẮC KIẾN TRÚC 3D XOAY THEO CHUỘT ([data-sculpture-stage])
         document.querySelectorAll('[data-sculpture-stage]').forEach(function (stage) {
             const scene = stage.querySelector('.sculpture-scene');
             if (!scene) return;
@@ -58,19 +49,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Cho phép bấm trực tiếp vào từng khối điêu khắc 3D để xoay nảy vui mắt
     document.querySelectorAll('[data-sculpture-piece]').forEach(function (piece) {
         piece.addEventListener('click', function () {
             piece.classList.toggle('sculpture-piece-spun');
         });
     });
 
-    // 3. Đăng ký PWA Service Worker
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js').catch(function () { });
     }
 
-    // 4. Bắt sự kiện cài đặt PWA lên điện thoại / máy tính
     let deferredInstallPrompt = null;
     const btnInstallPwa = document.getElementById('btnInstallPwa');
 
@@ -88,7 +76,6 @@ document.addEventListener('DOMContentLoaded', function () {
         btnInstallPwa.classList.add('d-none');
     });
 
-    // 5. Modal "+ Ghi việc mới" (Global Quick Capture)
     const quickModalEl = document.getElementById('globalQuickCaptureModal');
     const quickProjectSelect = document.getElementById('qcProjectSelect');
     const quickReturnUrl = document.getElementById('qcReturnUrl');
@@ -116,11 +103,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         quickProjectSelect.appendChild(opt);
                     });
                 }
-            } catch { /* Giữ mặc định Hộp thư cá nhân */ }
+            } catch {  }
         });
     }
 
-    // Phím tắt 'Q' mở ngay Modal Ghi việc mới
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'q' && e.key !== 'Q') return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -132,7 +118,6 @@ document.addEventListener('DOMContentLoaded', function () {
         bootstrap.Modal.getOrCreateInstance(quickModalEl).show();
     });
 
-    // 6. Thông báo đẩy trên trình duyệt
     const btnEnableBrowserNotif = document.getElementById('btnEnableBrowserNotif');
     if ('Notification' in window && btnEnableBrowserNotif) {
         if (Notification.permission === 'default') {
@@ -151,14 +136,130 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 7. Tự đóng thông báo thành công sau 4.5s
+    const toastContainer = document.getElementById('tfToastContainer');
+    const toastIcons = {
+        success: 'bi-check-circle-fill',
+        danger: 'bi-exclamation-octagon-fill',
+        warning: 'bi-exclamation-triangle-fill',
+        info: 'bi-info-circle-fill'
+    };
+
+    window.tfToast = function (message, type) {
+        if (!message) return;
+        const variant = toastIcons[type] ? type : 'success';
+        if (!toastContainer) return;
+
+        const toastEl = document.createElement('div');
+        toastEl.className = `toast tf-toast tf-toast-${variant} border-0`;
+        toastEl.setAttribute('role', variant === 'danger' ? 'alert' : 'status');
+        toastEl.setAttribute('aria-live', variant === 'danger' ? 'assertive' : 'polite');
+        toastEl.setAttribute('aria-atomic', 'true');
+
+        const bodyWrap = document.createElement('div');
+        bodyWrap.className = 'd-flex align-items-center gap-2 px-3 py-2';
+
+        const iconEl = document.createElement('i');
+        iconEl.className = `bi ${toastIcons[variant]} tf-toast-icon flex-shrink-0`;
+
+        const textEl = document.createElement('div');
+        textEl.className = 'toast-body p-0 flex-grow-1 small fw-medium';
+        textEl.textContent = String(message);
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close btn-close-sm ms-1 flex-shrink-0';
+        closeBtn.setAttribute('data-bs-dismiss', 'toast');
+        closeBtn.setAttribute('aria-label', 'Đóng thông báo');
+
+        bodyWrap.append(iconEl, textEl, closeBtn);
+        toastEl.appendChild(bodyWrap);
+        toastContainer.appendChild(toastEl);
+
+        const delay = variant === 'danger' ? 5500 : 4000;
+        const bsToast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay, autohide: true });
+        toastEl.addEventListener('hidden.bs.toast', function () {
+            toastEl.remove();
+        });
+        bsToast.show();
+    };
+
+    const initialToastsEl = document.getElementById('tfInitialToasts');
+    if (initialToastsEl) {
+        try {
+            const list = JSON.parse(initialToastsEl.textContent || '[]');
+            if (Array.isArray(list)) {
+                list.forEach(item => window.tfToast(item.message, item.type));
+            }
+        } catch { }
+    }
+
     document.querySelectorAll('.alert-success.alert-dismissible').forEach(function (el) {
         setTimeout(function () {
             try { bootstrap.Alert.getOrCreateInstance(el).close(); } catch { }
         }, 4500);
     });
 
-    // 8. Đếm số mượt KPI
+    const confirmModalEl = document.getElementById('tfConfirmModal');
+    const confirmTitleEl = document.getElementById('tfConfirmTitle');
+    const confirmMsgEl = document.getElementById('tfConfirmMessage');
+    const confirmOkBtn = document.getElementById('tfConfirmOkBtn');
+    const confirmIconWrap = document.getElementById('tfConfirmIconWrap');
+    const confirmIconEl = document.getElementById('tfConfirmIcon');
+    let pendingConfirmForm = null;
+
+    if (confirmModalEl && confirmOkBtn) {
+        const bsConfirmModal = bootstrap.Modal.getOrCreateInstance(confirmModalEl);
+
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement)) return;
+            const confirmMsg = form.getAttribute('data-confirm');
+            if (!confirmMsg) return;
+
+            if (form.dataset.tfConfirmed === '1') {
+                delete form.dataset.tfConfirmed;
+                return;
+            }
+
+            e.preventDefault();
+            pendingConfirmForm = form;
+
+            const variant = form.getAttribute('data-confirm-variant') || 'danger';
+            const title = form.getAttribute('data-confirm-title') || 'Xác nhận thao tác';
+            const btnLabel = form.getAttribute('data-confirm-btn') || (variant === 'danger' ? 'Xóa' : 'Xác nhận');
+
+            if (confirmTitleEl) confirmTitleEl.textContent = title;
+            if (confirmMsgEl) confirmMsgEl.textContent = confirmMsg;
+            confirmOkBtn.textContent = btnLabel;
+            confirmOkBtn.className = `btn btn-${variant} btn-sm px-3`;
+
+            if (confirmIconWrap && confirmIconEl) {
+                const isDanger = variant === 'danger';
+                confirmIconWrap.className = `tf-confirm-icon ${isDanger ? 'tf-confirm-icon-danger' : 'tf-confirm-icon-primary'} mx-auto mb-3`;
+                confirmIconEl.className = isDanger ? 'bi bi-exclamation-triangle-fill' : 'bi bi-question-circle-fill';
+            }
+
+            bsConfirmModal.show();
+        });
+
+        confirmOkBtn.addEventListener('click', function () {
+            if (!pendingConfirmForm) return;
+            const formToSubmit = pendingConfirmForm;
+            pendingConfirmForm = null;
+            formToSubmit.dataset.tfConfirmed = '1';
+            bsConfirmModal.hide();
+            if (typeof formToSubmit.requestSubmit === 'function') {
+                formToSubmit.requestSubmit();
+            } else {
+                formToSubmit.submit();
+            }
+        });
+
+        confirmModalEl.addEventListener('hidden.bs.modal', function () {
+            pendingConfirmForm = null;
+        });
+    }
+
     if (!reduceMotion) {
         document.querySelectorAll('[data-countup]').forEach(function (el) {
             const target = parseInt(el.dataset.countup || '0', 10);
@@ -176,8 +277,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 9. Trợ lý AI TaskFlow (Floating Chatbot)
-    // shortcut: chat history lives in browser sessionStorage, add a ChatMessages table if cross-device sync is needed
     const chatFab = document.getElementById('tfChatFab');
     const chatPanel = document.getElementById('tfChatPanel');
     const chatClose = document.getElementById('tfChatClose');

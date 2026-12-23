@@ -14,10 +14,8 @@ namespace WebQLCV_DA.Models
 		[MaxLength(500, ErrorMessage = "Mô tả tối đa 500 ký tự")]
 		public string? Description { get; set; }
 
-		// NOTE: Đánh dấu không gian cá nhân tự động tạo cho tính năng "+ Thêm việc nhanh" (Hộp thư cá nhân)
 		public bool IsPersonal { get; set; } = false;
 
-		// Mã mời ngắn gọn để chia sẻ link tham gia nhóm không cần gửi email
 		[Required]
 		[MaxLength(20)]
 		public string InviteCode { get; set; } = Guid.NewGuid().ToString("N")[..8].ToUpper();

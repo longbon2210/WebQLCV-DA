@@ -9,18 +9,17 @@
     string greeting = nowVn.Hour < 12 ? "Chào buổi sáng" : (nowVn.Hour < 18 ? "Chào buổi chiều" : "Chào buổi tối");
 }
 
-<!-- Đầu trang thoáng, không đóng khung nặng -->
-<div class="desk-masthead mb-3">
-    <div class="row g-3 align-items-end">
+<div class="desk-masthead mb-4">
+    <div class="row g-3 align-items-center">
         <div class="col-lg-8">
-            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                <span class="desk-date-stamp">
-                    <span>@nowVn.ToString("dddd, dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</span>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono-meta" style="font-size: 0.72rem;">
+                    <i class="bi bi-calendar3 me-1"></i>@nowVn.ToString("dddd, dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))
                 </span>
-                <span class="font-mono-meta text-muted" style="font-size: 0.72rem;">· @overallPct% hoàn thành</span>
+                <span class="badge bg-light text-muted border font-mono-meta" style="font-size: 0.72rem;">@overallPct% hoàn thành</span>
             </div>
             <h2 class="mb-1 fw-bold" style="font-size: 1.65rem; letter-spacing: -0.025em;">@greeting, @Model.UserFullName</h2>
-            <p class="small text-muted mb-3">
+            <p class="small text-secondary mb-3">
                 @if (Model.MyOverdueTasks > 0)
                 {
                     <span>Hiện có <strong class="text-danger">@Model.MyOverdueTasks việc quá hạn</strong> và <strong class="text-dark">@Model.MyTodayTasks việc cần chốt hôm nay</strong>.</span>
@@ -35,16 +34,21 @@
                 }
             </p>
 
-            <div style="max-width: 360px;">
-                <div class="daily-meter-track">
+            <div class="d-flex align-items-center gap-3" style="max-width: 400px;">
+                <div class="daily-meter-track flex-grow-1">
                     <div class="daily-meter-fill" style="width: @overallPct%;"></div>
                 </div>
+                <span class="font-mono-meta small fw-semibold text-primary">@Model.MyDoneTasks/@myTotalTasks</span>
             </div>
         </div>
 
         <div class="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
-            <a asp-controller="Tasks" asp-action="Calendar" class="quiet-link px-2 py-1">Lịch Deadline</a>
-            <a asp-controller="Tasks" asp-action="MyTasks" class="quiet-link px-2 py-1">Việc của tôi</a>
+            <a asp-controller="Tasks" asp-action="Calendar" class="btn btn-light btn-sm border">
+                <i class="bi bi-calendar3 me-1"></i>Lịch
+            </a>
+            <a asp-controller="Tasks" asp-action="MyTasks" class="btn btn-light btn-sm border">
+                <i class="bi bi-check2-square me-1"></i>Việc của tôi
+            </a>
             <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal">
                 <i class="bi bi-plus-lg me-1"></i>Ghi việc mới
             </button>
@@ -52,40 +56,52 @@
     </div>
 </div>
 
-<!-- Dải 4 chỉ số liền mạch 1 khối kính mờ duy nhất (không dùng 4 hộp KPI khuôn mẫu) -->
-<div class="metric-strip mb-4 tf-animate-in">
+<div class="metric-strip mb-4 tf-stagger">
     <a asp-controller="Tasks" asp-action="MyTasks" asp-route-hideDone="true" class="metric-cell">
-        <div class="metric-label">Đang làm</div>
+        <div class="metric-cell-head">
+            <span class="metric-label">Đang thực hiện</span>
+            <span class="metric-icon metric-icon-primary"><i class="bi bi-lightning-charge-fill"></i></span>
+        </div>
         <div class="metric-value" data-countup="@Model.MyPendingTasks">@Model.MyPendingTasks</div>
         <div class="metric-sub">@Model.MyDoneTasks việc đã hoàn tất</div>
     </a>
 
-    <a asp-controller="Tasks" asp-action="MyTasks" asp-route-filter="overdue" class="metric-cell">
-        <div class="metric-label @(Model.MyOverdueTasks > 0 ? "text-danger" : "")">Quá hạn</div>
+    <a asp-controller="Tasks" asp-action="MyTasks" asp-route-filter="overdue" class="metric-cell @(Model.MyOverdueTasks > 0 ? "kpi-alert" : "")">
+        <div class="metric-cell-head">
+            <span class="metric-label @(Model.MyOverdueTasks > 0 ? "text-danger" : "")">Quá hạn</span>
+            <span class="metric-icon metric-icon-danger"><i class="bi bi-exclamation-circle-fill"></i></span>
+        </div>
         <div class="metric-value @(Model.MyOverdueTasks > 0 ? "text-danger" : "")" data-countup="@Model.MyOverdueTasks">@Model.MyOverdueTasks</div>
         <div class="metric-sub">@(Model.MyOverdueTasks > 0 ? "Cần xử lý hoặc dời ngày" : "Đúng tiến độ")</div>
     </a>
 
     <a asp-controller="Tasks" asp-action="MyTasks" asp-route-filter="today" class="metric-cell">
-        <div class="metric-label">Hạn hôm nay</div>
-        <div class="metric-value" style="color: var(--primary);" data-countup="@Model.MyTodayTasks">@Model.MyTodayTasks</div>
-        <div class="metric-sub">Ưu tiên trong ngày</div>
+        <div class="metric-cell-head">
+            <span class="metric-label">Hạn hôm nay</span>
+            <span class="metric-icon metric-icon-warning"><i class="bi bi-clock-fill"></i></span>
+        </div>
+        <div class="metric-value" style="color: var(--ochre);" data-countup="@Model.MyTodayTasks">@Model.MyTodayTasks</div>
+        <div class="metric-sub">Ưu tiên chốt trong ngày</div>
     </a>
 
     <a asp-controller="Workspaces" asp-action="Index" class="metric-cell">
-        <div class="metric-label">Sổ dự án</div>
+        <div class="metric-cell-head">
+            <span class="metric-label">Dự án tham gia</span>
+            <span class="metric-icon metric-icon-pine"><i class="bi bi-kanban-fill"></i></span>
+        </div>
         <div class="metric-value" style="color: var(--pine);" data-countup="@Model.AccessibleProjectsCount">@Model.AccessibleProjectsCount</div>
-        <div class="metric-sub">Không gian &amp; Kanban</div>
+        <div class="metric-sub">Không gian nhóm &amp; bảng</div>
     </a>
 </div>
 
-<!-- Phần chính: Việc ưu tiên xử lý & Sổ dự án đang theo dõi -->
 <div class="row g-4 mb-4">
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="font-editorial fw-bold fs-5">Việc cần ưu tiên</span>
-                <a asp-controller="Tasks" asp-action="MyTasks" class="small text-decoration-none fw-semibold">Xem sổ việc &rarr;</a>
+                <span class="fw-bold d-inline-flex align-items-center gap-2" style="font-size: 1rem;">
+                    <i class="bi bi-flag-fill text-primary"></i>Việc cần ưu tiên
+                </span>
+                <a asp-controller="Tasks" asp-action="MyTasks" class="small text-decoration-none fw-semibold">Xem tất cả &rarr;</a>
             </div>
             <div class="card-body p-0">
                 @if (!Model.PriorityTasks.Any())
@@ -154,8 +170,10 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold" style="font-size: 0.98rem;">Sổ dự án đang tham gia</span>
-                <a asp-controller="Workspaces" asp-action="Index" class="quiet-link">Tất cả nhóm &rarr;</a>
+                <span class="fw-bold d-inline-flex align-items-center gap-2" style="font-size: 1rem;">
+                    <i class="bi bi-kanban-fill text-primary"></i>Dự án đang tham gia
+                </span>
+                <a asp-controller="Workspaces" asp-action="Index" class="small text-decoration-none fw-semibold">Tất cả nhóm &rarr;</a>
             </div>
             <div class="card-body p-0">
                 @if (!Model.Projects.Any())
@@ -202,12 +220,13 @@
     </div>
 </div>
 
-<!-- Biểu đồ thống kê tông màu cổ điển mực in -->
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="font-editorial fw-bold fs-5">Tỷ lệ công việc</span>
+                <span class="fw-bold d-inline-flex align-items-center gap-2" style="font-size: 1rem;">
+                    <i class="bi bi-pie-chart-fill text-primary"></i>Tỷ lệ công việc
+                </span>
                 <span class="badge bg-light text-muted border font-mono-meta">@myTotalTasks việc</span>
             </div>
             <div class="card-body">
@@ -228,7 +247,9 @@
     <div class="col-lg-7">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="font-editorial fw-bold fs-5">Tiến độ theo dự án (%)</span>
+                <span class="fw-bold d-inline-flex align-items-center gap-2" style="font-size: 1rem;">
+                    <i class="bi bi-bar-chart-fill text-primary"></i>Tiến độ theo dự án (%)
+                </span>
                 <a asp-controller="Workspaces" asp-action="Index" class="small text-decoration-none fw-semibold">Quản lý &rarr;</a>
             </div>
             <div class="card-body">

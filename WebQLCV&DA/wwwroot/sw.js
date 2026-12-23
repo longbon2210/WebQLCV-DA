@@ -1,5 +1,3 @@
-// Service Worker cơ bản giúp TaskFlow cài được lên màn hình chính điện thoại (PWA)
-// và lưu đệm các tài nguyên tĩnh để mở trang mượt mà hơn.
 const CACHE_NAME = 'taskflow-static-v2';
 const PRECACHE_URLS = [
     '/css/site.css',
@@ -28,7 +26,6 @@ self.addEventListener('fetch', event => {
     if (req.method !== 'GET') return;
 
     const url = new URL(req.url);
-    // Chỉ cache file tĩnh nội bộ (.css, .js, .svg, .woff2), không cache HTML có dữ liệu đăng nhập
     if (url.origin === self.location.origin && /\.(css|js|svg|png|ico|woff2)$/i.test(url.pathname)) {
         event.respondWith(
             caches.match(req).then(cached => {

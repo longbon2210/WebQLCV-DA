@@ -7,9 +7,6 @@ using WebQLCV_DA.Helpers;
 
 namespace WebQLCV_DA.Controllers
 {
-	/// <summary>
-	/// Quản lý thông báo trong ứng dụng (cấp dữ liệu JSON cho chuông Notification ở header).
-	/// </summary>
 	[Authorize]
 	public class NotificationsController : Controller
 	{
@@ -38,9 +35,6 @@ namespace WebQLCV_DA.Controllers
 			return View(all);
 		}
 
-		/// <summary>
-		/// Trả về 12 thông báo mới nhất và số thông báo chưa đọc của người dùng hiện tại (giờ chuẩn GMT+7).
-		/// </summary>
 		[HttpGet]
 		public async Task<IActionResult> GetLatest()
 		{
@@ -67,9 +61,6 @@ namespace WebQLCV_DA.Controllers
 			return Json(new { unreadCount, items });
 		}
 
-		/// <summary>
-		/// Đánh dấu 1 thông báo là đã đọc rồi chuyển hướng tới trang đích của thông báo đó.
-		/// </summary>
 		[HttpGet]
 		public async Task<IActionResult> Open(int id)
 		{
@@ -92,9 +83,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction("Index", "Workspaces");
 		}
 
-		/// <summary>
-		/// Đánh dấu toàn bộ thông báo của người dùng hiện tại là đã đọc.
-		/// </summary>
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> MarkAllRead()

@@ -2,10 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace WebQLCV_DA.Models
 {
-	/// <summary>
-	/// Tệp đính kèm (hình ảnh hóa đơn, chụp màn hình, PDF vé máy bay, tài liệu...) trên mỗi TaskItem.
-	/// NOTE: File vật lý được lưu trong wwwroot/uploads/tasks với tên ngẫu nhiên để tránh ghi đè & tấn công Path Traversal.
-	/// </summary>
 	public class TaskAttachment
 	{
 		[Key]
@@ -21,7 +17,6 @@ namespace WebQLCV_DA.Models
 		[MaxLength(255)]
 		public string OriginalFileName { get; set; } = string.Empty;
 
-		// Đường dẫn tương đối để mở trên trình duyệt (VD: /uploads/tasks/a1b2c3.jpg)
 		[Required]
 		[MaxLength(300)]
 		public string FilePath { get; set; } = string.Empty;

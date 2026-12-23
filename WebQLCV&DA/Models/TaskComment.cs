@@ -2,19 +2,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace WebQLCV_DA.Models
 {
-	/// <summary>
-	/// Lưu bình luận trao đổi của thành viên ngay bên trong chi tiết một TaskItem.
-	/// </summary>
 	public class TaskComment
 	{
 		[Key]
 		public int Id { get; set; }
 
-		// Công việc được bình luận
 		public int TaskItemId { get; set; }
 		public TaskItem? TaskItem { get; set; }
 
-		// Người viết bình luận
 		public int UserId { get; set; }
 		public User? User { get; set; }
 

@@ -1,12 +1,7 @@
 namespace WebQLCV_DA.Models
 {
-	/// <summary>
-	/// ViewModel dùng chung cho cả Lịch Deadline theo Dự án (/Projects/Calendar/{id})
-	/// và Lịch Deadline cá nhân (/Tasks/Calendar).
-	/// </summary>
 	public class CalendarViewModel
 	{
-		// "project" hoặc "personal" để tái sử dụng chung 1 trang Razor Calendar.cshtml
 		public string Mode { get; set; } = "personal";
 		public string PageTitle { get; set; } = "Lịch Deadline";
 		public string Subtitle { get; set; } = string.Empty;
@@ -17,13 +12,10 @@ namespace WebQLCV_DA.Models
 		public string? WorkspaceName { get; set; }
 		public bool CanEditBoard { get; set; }
 
-		// Danh sách sự kiện đã gắn ngày (StartDate hoặc DueDate) truyền sang FullCalendar
 		public List<CalendarEventDto> Events { get; set; } = new();
 
-		// Danh sách việc chưa đặt ngày hạn để người dùng bấm gắn ngày nhanh trực tiếp từ trang Lịch
 		public List<UnscheduledTaskDto> UnscheduledTasks { get; set; } = new();
 
-		// Danh sách bộ lọc phụ (theo Thành viên nếu đang ở Dự án, hoặc theo Dự án nếu ở Lịch cá nhân)
 		public List<CalendarFilterOption> ProjectFilters { get; set; } = new();
 		public List<CalendarFilterOption> AssigneeFilters { get; set; } = new();
 	}

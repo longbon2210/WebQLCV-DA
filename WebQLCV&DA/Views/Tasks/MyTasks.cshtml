@@ -39,22 +39,6 @@
     </div>
 </div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
-        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-
-<!-- 5 Thẻ KPI lọc nhanh -->
 <div class="row g-3 mb-4 tf-stagger">
     <div class="col-6 col-md">
         <a asp-action="MyTasks" asp-route-filter="all"
@@ -103,7 +87,6 @@
     </div>
 </div>
 
-<!-- Thanh tìm kiếm & lọc -->
 <div class="filter-bar-card mb-3">
     <div class="card-body py-2 px-3">
         <form asp-action="MyTasks" method="get" class="row g-2 align-items-center">
@@ -157,7 +140,6 @@
 }
 else
 {
-    <!-- GIAO DIỆN MÁY TÍNH (TABLE) -->
     <div class="card overflow-hidden d-none d-md-block">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -269,7 +251,6 @@ else
         </div>
     </div>
 
-    <!-- NOTE: GIAO DIỆN ĐIỆN THOẠI (MOBILE CARD LIST) — Không cần vuốt ngang bảng, hiện đủ Hạn chót & đổi trạng thái 1 chạm -->
     <div class="d-flex flex-column gap-2 d-md-none">
         @foreach (var task in Model)
         {

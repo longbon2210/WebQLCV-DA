@@ -6,11 +6,6 @@ using WebQLCV_DA.Models;
 
 namespace WebQLCV_DA.Services
 {
-	/// <summary>
-	/// Dịch vụ chạy ngầm (BackgroundService) định kỳ mỗi 15 phút để biến Web thành trợ lý chủ động:
-	/// 1. Quét các công việc đến hạn Hôm nay / Ngày mai mà chưa xong -> Tạo thông báo chuông + Bắn Telegram.
-	/// 2. Từ 7:00 sáng (giờ Việt Nam GMT+7), gửi bản Tóm tắt công việc đầu ngày (Daily Digest) mỗi ngày 1 lần.
-	/// </summary>
 	public class DeadlineReminderHostedService : BackgroundService
 	{
 		private readonly IServiceScopeFactory _scopeFactory;
@@ -26,7 +21,6 @@ namespace WebQLCV_DA.Services
 
 		protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 		{
-			// Đợi ứng dụng khởi động ổn định 20 giây trước lần quét đầu tiên
 			try { await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken); }
 			catch (OperationCanceledException) { return; }
 
@@ -56,7 +50,6 @@ namespace WebQLCV_DA.Services
 			var todayVn = nowVn.Date;
 			var tomorrowVn = todayVn.AddDays(1);
 
-			// 1. Quét công việc đến hạn Hôm nay hoặc Ngày mai chưa gửi nhắc trong ngày hôm nay
 			var candidateTasks = await db.TaskItems
 				.Where(t => !t.IsArchived
 							&& t.AssigneeId.HasValue
@@ -74,7 +67,6 @@ namespace WebQLCV_DA.Services
 				if (TaskProjectHelper.IsDoneColumn(task.Column))
 					continue;
 
-				// Nếu hôm nay (theo giờ VN) đã nhắc rồi thì không nhắc lại nữa
 				if (task.LastDeadlineReminderUtc.HasValue &&
 					TaskProjectHelper.ToVietnamTime(task.LastDeadlineReminderUtc.Value).Date == todayVn)
 				{
@@ -104,7 +96,6 @@ namespace WebQLCV_DA.Services
 				}
 			}
 
-			// 2. Bản tin Tóm tắt đầu ngày (Daily Digest) gửi từ 7h00 sáng giờ VN
 			if (nowVn.Hour >= 7)
 			{
 				var usersForDigest = await db.Users

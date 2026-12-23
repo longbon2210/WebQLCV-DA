@@ -1,4 +1,4 @@
-﻿namespace WebQLCV_DA.Models
+namespace WebQLCV_DA.Models
 {
 	public class TaskLabel
 	{

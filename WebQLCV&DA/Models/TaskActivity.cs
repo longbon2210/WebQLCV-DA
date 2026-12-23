@@ -2,10 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace WebQLCV_DA.Models
 {
-	/// <summary>
-	/// Nhật ký hoạt động (Activity Log) của công việc: ghi nhận ai vừa tạo việc, chuyển cột,
-	/// dời deadline, cập nhật chi phí hay tải tệp lên lúc mấy giờ để minh bạch khi làm việc nhóm.
-	/// </summary>
 	public class TaskActivity
 	{
 		[Key]

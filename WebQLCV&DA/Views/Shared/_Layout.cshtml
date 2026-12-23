@@ -33,8 +33,10 @@
     </head>
     <body class="p-3" style="background-image:none;">
         @RenderBody()
+        @await Html.PartialAsync("_UiFeedback")
         <script src="~/lib/jquery/dist/jquery.min.js"></script>
         <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
         @await RenderSectionAsync("Scripts", required: false)
     </body>
     </html>
@@ -53,7 +55,6 @@
     <link rel="icon" type="image/svg+xml" href="~/icons/icon.svg" asp-append-version="true" />
     <link rel="apple-touch-icon" href="~/icons/icon.svg" asp-append-version="true" />
     <title>@ViewData["Title"] — TaskFlow</title>
-    <!-- Đọc trước chủ đề Sáng/Tối để tránh chớp màn hình -->
     <script>
         (function () {
             try {
@@ -74,147 +75,65 @@
     @if (isAuthenticated)
     {
         <div class="app-shell">
-            <!-- Sidebar Bìa Sổ Cổ Điển -->
-            <aside class="app-sidebar d-none d-lg-flex">
-                <a class="sidebar-brand" asp-controller="Home" asp-action="Index">
-                    <img src="~/icons/icon.svg" alt="Logo TaskFlow" class="brand-logo-img" />
-                    <div>
-                        <span class="sidebar-brand-title d-block">TaskFlow</span>
-                        <span class="sidebar-brand-sub">Sổ Công Việc</span>
-                    </div>
-                </a>
-
-                <nav class="sidebar-nav" aria-label="Điều hướng chính">
-                    <div class="mb-2">
-                        <button type="button" class="btn sidebar-quick-btn w-100 d-flex align-items-center justify-content-between"
-                                data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal">
-                            <span class="d-inline-flex align-items-center gap-2">
-                                <i class="bi bi-pencil-square"></i>
-                                <span>Ghi việc mới</span>
-                            </span>
-                            <span class="kbd-hint">Q</span>
-                        </button>
-                    </div>
-
-                    <div class="sidebar-label">Bàn làm việc</div>
-                    <a class="sidebar-link @(currentController == "Home" ? "active" : "")"
-                       asp-controller="Home" asp-action="Index">
-                        <i class="bi bi-journal-text"></i>
-                        <span>Tổng quan ngày</span>
-                    </a>
-                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "MyTasks" ? "active" : "")"
-                       asp-controller="Tasks" asp-action="MyTasks">
-                        <i class="bi bi-check2-square"></i>
-                        <span>Việc của tôi</span>
-                    </a>
-                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "Calendar" ? "active" : "")"
-                       asp-controller="Tasks" asp-action="Calendar">
-                        <i class="bi bi-calendar3"></i>
-                        <span>Lịch Deadline</span>
-                    </a>
-
-                    <div class="sidebar-label">Sổ nhóm &amp; Dự án</div>
-                    <a class="sidebar-link @(currentController == "Workspaces" || currentController == "Projects" ? "active" : "")"
-                       asp-controller="Workspaces" asp-action="Index">
-                        <i class="bi bi-collection"></i>
-                        <span>Không gian nhóm</span>
-                    </a>
-                    <a class="sidebar-link @(currentController == "Workspaces" && currentAction == "Create" ? "active" : "")"
-                       asp-controller="Workspaces" asp-action="Create">
-                        <i class="bi bi-folder-plus"></i>
-                        <span>Tạo nhóm mới</span>
-                    </a>
-                    <a class="sidebar-link @(currentController == "Notifications" ? "active" : "")"
-                       asp-controller="Notifications" asp-action="Index">
-                        <i class="bi bi-bell"></i>
-                        <span>Hộp thư nhắc</span>
-                    </a>
-                </nav>
-
-                <div class="sidebar-footer">
-                    <div class="d-flex align-items-center justify-content-between gap-2">
-                        <a asp-controller="Account" asp-action="Profile" class="d-flex align-items-center gap-2 min-w-0 text-decoration-none" title="Hồ sơ &amp; Nhắc việc Telegram">
-                            <span class="avatar-circle">@userInitial</span>
-                            <div class="text-truncate">
-                                <div class="text-white fw-semibold small text-truncate">@displayName</div>
-                                <div style="font-size: 0.7rem; color: #9ec0d4;">Hồ sơ &amp; Telegram</div>
-                            </div>
-                        </a>
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                            <button type="submit" class="btn btn-sm btn-outline-light border-0 text-light opacity-75" title="Đăng xuất" aria-label="Đăng xuất">
-                                <i class="bi bi-box-arrow-right fs-6"></i>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </aside>
-
-            <!-- Offcanvas Mobile Menu -->
-            <div class="offcanvas offcanvas-start text-white d-lg-none" tabindex="-1" id="mobileSidebar" style="max-width: 275px; background-color: #071c2c;">
-                <div class="offcanvas-header" style="border-bottom: 1px solid rgba(203, 222, 234, 0.16);">
-                    <h5 class="offcanvas-title d-flex align-items-center gap-2 font-classic-display fw-bold text-white">
-                        <img src="~/icons/icon.svg" alt="TaskFlow" style="width: 28px; height: 28px;" /> TaskFlow
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng menu"></button>
-                </div>
-                <div class="offcanvas-body d-flex flex-column p-3 gap-1">
-                    <button type="button" class="btn sidebar-quick-btn mb-3"
-                            data-bs-dismiss="offcanvas" data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal">
-                        <i class="bi bi-pencil-square me-1"></i> Ghi việc mới
-                    </button>
-                    <a class="sidebar-link @(currentController == "Home" ? "active" : "")"
-                       asp-controller="Home" asp-action="Index">
-                        <i class="bi bi-journal-text"></i> Tổng quan ngày
-                    </a>
-                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "MyTasks" ? "active" : "")"
-                       asp-controller="Tasks" asp-action="MyTasks">
-                        <i class="bi bi-check2-square"></i> Việc của tôi
-                    </a>
-                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "Calendar" ? "active" : "")"
-                       asp-controller="Tasks" asp-action="Calendar">
-                        <i class="bi bi-calendar3"></i> Lịch Deadline
-                    </a>
-                    <a class="sidebar-link @(currentController == "Workspaces" || currentController == "Projects" ? "active" : "")"
-                       asp-controller="Workspaces" asp-action="Index">
-                        <i class="bi bi-collection"></i> Không gian nhóm
-                    </a>
-                    <a class="sidebar-link @(currentController == "Notifications" ? "active" : "")"
-                       asp-controller="Notifications" asp-action="Index">
-                        <i class="bi bi-bell"></i> Hộp thư nhắc
-                    </a>
-                    <a class="sidebar-link @(currentController == "Account" && currentAction == "Profile" ? "active" : "")"
-                       asp-controller="Account" asp-action="Profile">
-                        <i class="bi bi-person-gear"></i> Hồ sơ &amp; Telegram
-                    </a>
-                    <div class="mt-auto pt-3 d-flex justify-content-between align-items-center" style="border-top: 1px solid rgba(203, 222, 234, 0.16);">
-                        <a asp-controller="Account" asp-action="Profile" class="text-white text-decoration-none fw-semibold small">@displayName</a>
-                        <form asp-controller="Account" asp-action="Logout" method="post">
-                            <button type="submit" class="btn btn-sm btn-outline-light">Đăng xuất</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Vùng nội dung chính -->
-            <div class="app-main">
-                <header class="app-topbar">
-                    <div class="d-flex align-items-center gap-2 min-w-0">
+            <header class="app-topbar">
+                <div class="topbar-inner">
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
                         <button class="topbar-icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Mở menu">
                             <i class="bi bi-list fs-5"></i>
                         </button>
-                        <a asp-controller="Home" asp-action="Index" class="d-inline-flex align-items-center gap-2 text-decoration-none d-lg-none">
-                            <img src="~/icons/icon.svg" alt="TaskFlow" style="width: 26px; height: 26px;" />
-                            <span class="font-editorial fw-bold fs-5 text-dark">TaskFlow</span>
+                        <a class="sidebar-brand" asp-controller="Home" asp-action="Index">
+                            <img src="~/icons/icon.svg" alt="Logo TaskFlow" class="brand-logo-img" />
+                            <div class="lh-1">
+                                <span class="sidebar-brand-title d-block">TaskFlow</span>
+                                <span class="sidebar-brand-sub d-none d-xl-block">Sổ Công Việc</span>
+                            </div>
                         </a>
-                        <div class="d-none d-lg-inline-flex align-items-center gap-2 min-w-0">
-                            <span class="topbar-title-chip text-truncate">@ViewData["Title"]</span>
-                            <span class="text-muted opacity-50">·</span>
-                            <span class="topbar-edition-tag">@TaskProjectHelper.TodayVietnam().ToString("dd.MM.yyyy")</span>
-                        </div>
                     </div>
 
-                    <div class="d-flex align-items-center gap-2 ms-auto">
-                        <button type="button" id="btnInstallPwa" class="btn btn-sm btn-outline-primary d-none align-items-center gap-1" title="Cài TaskFlow ra màn hình chính">
+                    <nav class="top-nav d-none d-lg-flex" aria-label="Điều hướng chính">
+                        <a class="sidebar-link @(currentController == "Home" ? "active" : "")"
+                           asp-controller="Home" asp-action="Index">
+                            <i class="bi bi-journal-text"></i>
+                            <span>Tổng quan</span>
+                        </a>
+                        <a class="sidebar-link @(currentController == "Tasks" && currentAction == "MyTasks" ? "active" : "")"
+                           asp-controller="Tasks" asp-action="MyTasks">
+                            <i class="bi bi-check2-square"></i>
+                            <span>Việc của tôi</span>
+                        </a>
+                        <a class="sidebar-link @(currentController == "Tasks" && currentAction == "Calendar" ? "active" : "")"
+                           asp-controller="Tasks" asp-action="Calendar">
+                            <i class="bi bi-calendar3"></i>
+                            <span>Lịch</span>
+                        </a>
+                        <a class="sidebar-link @((currentController == "Workspaces" && currentAction != "Create") || currentController == "Projects" ? "active" : "")"
+                           asp-controller="Workspaces" asp-action="Index">
+                            <i class="bi bi-collection"></i>
+                            <span>Nhóm &amp; Dự án</span>
+                        </a>
+                        <a class="sidebar-link @(currentController == "Workspaces" && currentAction == "Create" ? "active" : "")"
+                           asp-controller="Workspaces" asp-action="Create">
+                            <i class="bi bi-folder-plus"></i>
+                            <span>Tạo nhóm</span>
+                        </a>
+                        <a class="sidebar-link @(currentController == "Notifications" ? "active" : "")"
+                           asp-controller="Notifications" asp-action="Index">
+                            <i class="bi bi-bell"></i>
+                            <span>Hộp thư</span>
+                        </a>
+                    </nav>
+
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto ms-lg-0">
+                        <button type="button" class="btn sidebar-quick-btn d-none d-md-inline-flex align-items-center gap-2"
+                                data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal">
+                            <i class="bi bi-plus-lg"></i>
+                            <span class="d-none d-xl-inline">Ghi việc</span>
+                            <span class="kbd-hint d-none d-xxl-inline">Q</span>
+                        </button>
+
+                        <span class="topbar-divider d-none d-md-inline-block" aria-hidden="true"></span>
+
+                        <button type="button" id="btnInstallPwa" class="btn btn-sm btn-outline-light d-none align-items-center gap-1" title="Cài TaskFlow ra màn hình chính">
                             <i class="bi bi-phone"></i>
                             <span class="d-none d-sm-inline">Cài App</span>
                         </button>
@@ -249,11 +168,11 @@
                         </div>
 
                         <div class="dropdown">
-                            <button class="btn btn-sm border-0 bg-transparent d-flex align-items-center gap-2 px-1 py-1 text-dark" type="button" id="btnUserMenu"
+                            <button class="btn btn-sm border-0 bg-transparent d-flex align-items-center gap-2 px-1 py-1 topbar-user-btn" type="button" id="btnUserMenu"
                                     data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tài khoản" style="height: 34px;">
                                 <span class="avatar-circle avatar-circle-sm">@userInitial</span>
-                                <span class="small fw-medium d-none d-sm-inline text-truncate" style="max-width: 125px;">@displayName</span>
-                                <i class="bi bi-chevron-down text-muted" style="font-size: 0.65rem;"></i>
+                                <span class="small fw-medium d-none d-xl-inline text-truncate" style="max-width: 115px;">@displayName</span>
+                                <i class="bi bi-chevron-down opacity-75" style="font-size: 0.65rem;"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li class="px-3 py-2 border-bottom mb-1">
@@ -286,8 +205,59 @@
                             </ul>
                         </div>
                     </div>
-                </header>
+                </div>
+            </header>
 
+            <div class="offcanvas offcanvas-start text-white d-lg-none" tabindex="-1" id="mobileSidebar" style="max-width: 275px; background-color: #071c2c;">
+                <div class="offcanvas-header" style="border-bottom: 1px solid rgba(203, 222, 234, 0.16);">
+                    <h5 class="offcanvas-title d-flex align-items-center gap-2 font-classic-display fw-bold text-white">
+                        <img src="~/icons/icon.svg" alt="TaskFlow" style="width: 28px; height: 28px;" /> TaskFlow
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng menu"></button>
+                </div>
+                <div class="offcanvas-body d-flex flex-column p-3 gap-1">
+                    <button type="button" class="btn sidebar-quick-btn mb-3"
+                            data-bs-dismiss="offcanvas" data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal">
+                        <i class="bi bi-pencil-square me-1"></i> Ghi việc mới
+                    </button>
+                    <a class="sidebar-link @(currentController == "Home" ? "active" : "")"
+                       asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-journal-text"></i> Tổng quan ngày
+                    </a>
+                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "MyTasks" ? "active" : "")"
+                       asp-controller="Tasks" asp-action="MyTasks">
+                        <i class="bi bi-check2-square"></i> Việc của tôi
+                    </a>
+                    <a class="sidebar-link @(currentController == "Tasks" && currentAction == "Calendar" ? "active" : "")"
+                       asp-controller="Tasks" asp-action="Calendar">
+                        <i class="bi bi-calendar3"></i> Lịch Deadline
+                    </a>
+                    <a class="sidebar-link @((currentController == "Workspaces" && currentAction != "Create") || currentController == "Projects" ? "active" : "")"
+                       asp-controller="Workspaces" asp-action="Index">
+                        <i class="bi bi-collection"></i> Không gian nhóm
+                    </a>
+                    <a class="sidebar-link @(currentController == "Workspaces" && currentAction == "Create" ? "active" : "")"
+                       asp-controller="Workspaces" asp-action="Create">
+                        <i class="bi bi-folder-plus"></i> Tạo nhóm mới
+                    </a>
+                    <a class="sidebar-link @(currentController == "Notifications" ? "active" : "")"
+                       asp-controller="Notifications" asp-action="Index">
+                        <i class="bi bi-bell"></i> Hộp thư nhắc
+                    </a>
+                    <a class="sidebar-link @(currentController == "Account" && currentAction == "Profile" ? "active" : "")"
+                       asp-controller="Account" asp-action="Profile">
+                        <i class="bi bi-person-gear"></i> Hồ sơ &amp; Telegram
+                    </a>
+                    <div class="mt-auto pt-3 d-flex justify-content-between align-items-center" style="border-top: 1px solid rgba(203, 222, 234, 0.16);">
+                        <a asp-controller="Account" asp-action="Profile" class="text-white text-decoration-none fw-semibold small">@displayName</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-light">Đăng xuất</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="app-main">
                 <div id="layout-af-token" class="d-none">@Html.AntiForgeryToken()</div>
 
                 <main class="app-content tf-animate-in">
@@ -296,13 +266,11 @@
             </div>
         </div>
 
-        <!-- Nút ghi nhanh cho Mobile -->
         <button type="button" class="fab-quick-capture d-lg-none"
                 data-bs-toggle="modal" data-bs-target="#globalQuickCaptureModal" aria-label="Ghi việc mới">
             <i class="bi bi-pencil-square"></i>
         </button>
 
-        <!-- Trợ lý TaskFlow nổi góc dưới-phải -->
         <button type="button" id="tfChatFab" class="tf-chat-fab" title="Trợ lý TaskFlow" aria-label="Mở trợ lý TaskFlow" aria-expanded="false" aria-controls="tfChatPanel">
             <i class="bi bi-chat-dots"></i>
         </button>
@@ -346,7 +314,6 @@
             </form>
         </section>
 
-        <!-- Modal Ghi nhanh công việc (Giấy ghi chú 3 giây) -->
         <div class="modal fade" id="globalQuickCaptureModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
@@ -420,6 +387,8 @@
         </div>
     }
 
+    @await Html.PartialAsync("_UiFeedback")
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
@@ -444,6 +413,13 @@
                     document.documentElement.setAttribute('data-bs-theme', next);
                     try { localStorage.setItem('tf_theme', next); } catch { }
                     syncThemeIcon(next);
+                    try {
+                        const drawerDoc = document.getElementById('kanbanDrawerFrame')?.contentDocument?.documentElement;
+                        if (drawerDoc) {
+                            drawerDoc.setAttribute('data-theme', next);
+                            drawerDoc.setAttribute('data-bs-theme', next);
+                        }
+                    } catch { }
                     window.dispatchEvent(new CustomEvent('tf-theme-changed', { detail: { theme: next } }));
                 });
 

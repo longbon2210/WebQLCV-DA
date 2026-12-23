@@ -24,11 +24,6 @@ namespace WebQLCV_DA.Controllers
 			return int.TryParse(idStr, out var id) ? id : 0;
 		}
 
-		/// <summary>
-		/// Trang chủ (/):
-		/// - Nếu chưa đăng nhập: hiển thị trang giới thiệu cổ điển 3D tương tác (Welcome).
-		/// - Nếu đã đăng nhập: hiển thị thẳng Dashboard tổng quan cá nhân.
-		/// </summary>
 		[AllowAnonymous]
 		public async Task<IActionResult> Index()
 		{
@@ -38,10 +33,8 @@ namespace WebQLCV_DA.Controllers
 			}
 
 			var userId = GetCurrentUserId();
-			// NOTE: Luôn lấy ngày hiện tại theo chuẩn Việt Nam (GMT+7) thay vì DateTime.Today của server
 			var today = TaskProjectHelper.TodayVietnam();
 
-			// 1. Lấy tất cả dự án mà user có quyền xem (thành viên Workspace và không bị chặn bởi Private Project)
 			var projects = await _context.Projects
 				.Where(p => p.Workspace != null &&
 							p.Workspace.Members.Any(wm => wm.UserId == userId) &&
@@ -53,7 +46,6 @@ namespace WebQLCV_DA.Controllers
 
 			var projectIds = projects.Select(p => p.Id).ToList();
 
-			// 2. Nạp toàn bộ công việc chưa lưu trữ của các dự án đó 1 lần để tính KPI & tiến độ dự án
 			var allTasks = projectIds.Count == 0
 				? new List<TaskItem>()
 				: await _context.TaskItems
@@ -62,7 +54,6 @@ namespace WebQLCV_DA.Controllers
 					.Include(t => t.Subtasks)
 					.ToListAsync();
 
-			// 3. Lọc ra công việc được giao cho riêng người dùng hiện tại
 			var myTasks = allTasks.Where(t => t.AssigneeId == userId).ToList();
 
 			int myDone = myTasks.Count(t => TaskProjectHelper.IsDoneColumn(t.Column));
@@ -88,7 +79,6 @@ namespace WebQLCV_DA.Controllers
 				WorkStatusColors = new List<string> { "#198754", "#3b82f6", "#dc2626", "#94a3b8" }
 			};
 
-			// 4. Tính tiến độ % cho từng dự án đang tham gia
 			var projectMap = projects.ToDictionary(p => p.Id);
 			foreach (var p in projects)
 			{
@@ -109,7 +99,6 @@ namespace WebQLCV_DA.Controllers
 				});
 			}
 
-			// 5. Lấy tối đa 8 công việc chưa xong của bản thân, ưu tiên Quá hạn -> Hôm nay -> Hạn gần -> Priority cao
 			vm.PriorityTasks = myTasks
 				.Where(t => !TaskProjectHelper.IsDoneColumn(t.Column))
 				.OrderBy(t => !t.DueDate.HasValue ? 3 : (t.DueDate.Value.Date < today ? 0 : (t.DueDate.Value.Date == today ? 1 : 2)))
@@ -135,11 +124,9 @@ namespace WebQLCV_DA.Controllers
 			return View(vm);
 		}
 
-		// Đường dẫn dự phòng /Home/Dashboard dẫn về chung Dashboard
 		[Authorize]
 		public IActionResult Dashboard() => RedirectToAction(nameof(Index));
 
-		// Cho phép xem lại trang giới thiệu bất cứ lúc nào tại /Home/Welcome
 		[AllowAnonymous]
 		public IActionResult Welcome() => View();
 

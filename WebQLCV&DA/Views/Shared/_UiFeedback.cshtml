@@ -1,0 +1,46 @@
+@{
+    var initialToasts = new List<object>();
+
+    void AddToast(string key, string type)
+    {
+        if (TempData[key] != null)
+        {
+            var msg = TempData[key]?.ToString();
+            if (!string.IsNullOrWhiteSpace(msg))
+            {
+                initialToasts.Add(new { message = msg, type });
+            }
+        }
+    }
+
+    AddToast("Success", "success");
+    AddToast("Error", "danger");
+    AddToast("ProfileSuccess", "success");
+    AddToast("ProfileError", "warning");
+    AddToast("PasswordSuccess", "success");
+}
+
+<div id="tfToastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;" aria-live="polite" aria-atomic="true"></div>
+
+@if (initialToasts.Count > 0)
+{
+    <script id="tfInitialToasts" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(initialToasts))</script>
+}
+
+<div class="modal fade" id="tfConfirmModal" tabindex="-1" aria-labelledby="tfConfirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content tf-confirm-dialog">
+            <div class="modal-body text-center px-4 pt-4 pb-3">
+                <div id="tfConfirmIconWrap" class="tf-confirm-icon tf-confirm-icon-danger mx-auto mb-3">
+                    <i id="tfConfirmIcon" class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <h6 class="fw-bold mb-2" id="tfConfirmTitle">Xác nhận thao tác</h6>
+                <p class="text-muted small mb-0" id="tfConfirmMessage">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center gap-2 pt-0 pb-3 px-4">
+                <button type="button" class="btn btn-light btn-sm px-3" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-danger btn-sm px-3" id="tfConfirmOkBtn">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+</div>

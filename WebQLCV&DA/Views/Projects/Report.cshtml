@@ -4,7 +4,6 @@
     ViewData["Title"] = "Báo cáo - " + Model.ProjectName;
 }
 
-<!-- Header & Breadcrumb -->
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
         <nav aria-label="breadcrumb">
@@ -36,7 +35,6 @@
     </div>
 </div>
 
-<!-- 4 Thẻ KPI tổng quan -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3">
         <div class="kpi-card p-3 h-100">
@@ -84,7 +82,6 @@
     </div>
 </div>
 
-<!-- Thanh tiến độ hoàn thành chung của dự án -->
 <div class="card mb-4">
     <div class="card-body">
         <div class="d-flex justify-content-between small fw-semibold mb-2">
@@ -130,7 +127,6 @@
 }
 else
 {
-    <!-- 3 Biểu đồ Chart.js -->
     <div class="row g-4">
         <div class="col-lg-5">
             <div class="card h-100">
@@ -166,7 +162,6 @@ else
     {
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
         <script>
-            // Dữ liệu truyền từ C# Model sang JavaScript bằng Json.Serialize
             const colLabels = @Html.Raw(Json.Serialize(Model.ColumnLabels));
             const colCounts = @Html.Raw(Json.Serialize(Model.ColumnCounts));
             const colColors = @Html.Raw(Json.Serialize(Model.ColumnColors));
@@ -182,14 +177,14 @@ else
                 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                 return {
                     text: isDark ? '#cbd5e1' : '#475569',
-                    grid: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(15, 23, 42, 0.08)'
+                    grid: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(15, 23, 42, 0.08)',
+                    border: isDark ? '#0a1d2b' : '#ffffff'
                 };
             }
 
             const reportCharts = [];
             const themeC = getChartTheme();
 
-            // Biểu đồ 1: Doughnut theo cột
             reportCharts.push(new Chart(document.getElementById('chartByColumn'), {
                 type: 'doughnut',
                 data: {
@@ -197,7 +192,8 @@ else
                     datasets: [{
                         data: colCounts,
                         backgroundColor: colColors,
-                        borderWidth: 1
+                        borderColor: themeC.border,
+                        borderWidth: 2
                     }]
                 },
                 options: {
@@ -207,7 +203,6 @@ else
                 }
             }));
 
-            // Biểu đồ 2: Cột theo độ ưu tiên
             reportCharts.push(new Chart(document.getElementById('chartByPriority'), {
                 type: 'bar',
                 data: {
@@ -230,7 +225,6 @@ else
                 }
             }));
 
-            // Biểu đồ 3: Cột chồng (Stacked Bar) theo thành viên
             reportCharts.push(new Chart(document.getElementById('chartByMember'), {
                 type: 'bar',
                 data: {
@@ -254,6 +248,9 @@ else
             window.addEventListener('tf-theme-changed', () => {
                 const c = getChartTheme();
                 reportCharts.forEach(ch => {
+                    if (ch.config.type === 'doughnut' && ch.data.datasets?.[0]) {
+                        ch.data.datasets[0].borderColor = c.border;
+                    }
                     if (ch.options.plugins?.legend?.labels) ch.options.plugins.legend.labels.color = c.text;
                     if (ch.options.scales?.x?.ticks) ch.options.scales.x.ticks.color = c.text;
                     if (ch.options.scales?.y?.ticks) ch.options.scales.y.ticks.color = c.text;

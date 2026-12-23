@@ -38,26 +38,13 @@
                 <form asp-action="Duplicate" asp-route-id="@Model.Id" method="post">
                     <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-copy me-1"></i>Nhân bản</button>
                 </form>
-                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Xóa vĩnh viễn công việc này?');">
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                      data-confirm="Xóa vĩnh viễn công việc này?"
+                      data-confirm-title="Xóa công việc" data-confirm-btn="Xóa công việc">
                     <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Xóa công việc</button>
                 </form>
             </div>
         }
-    </div>
-}
-
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-    </div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
-        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
     </div>
 }
 
@@ -134,7 +121,6 @@
                         </div>
                     </div>
 
-                    <!-- Khối Chi phí / Ngân sách thực tế phục vụ Du lịch, Đơn hàng, Mua sắm -->
                     <div class="row g-3 mb-3">
                         <div class="col-sm-6">
                             <label for="taskEstimatedCost" class="form-label fw-bold"><i class="bi bi-wallet2 text-muted me-1"></i>Chi phí dự kiến (VNĐ)</label>
@@ -184,7 +170,6 @@
             </div>
         </div>
 
-        <!-- Khối 1: Checklist / Việc con (Subtasks) -->
         <div class="card shadow-sm mt-4">
             <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
                 <span class="fw-bold"><i class="bi bi-check2-square me-2 text-primary"></i>Các bước cần làm (Checklist)</span>
@@ -212,7 +197,9 @@
 
                                 @if (canEdit)
                                 {
-                                    <form asp-action="DeleteSubtask" method="post" class="m-0" onsubmit="return confirm('Xóa bước checklist này?');">
+                                    <form asp-action="DeleteSubtask" method="post" class="m-0"
+                                          data-confirm="Xóa bước checklist này?"
+                                          data-confirm-title="Xóa bước checklist" data-confirm-btn="Xóa">
                                         <input type="hidden" name="subtaskId" value="@sub.Id" />
                                         <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none" title="Xóa bước này" aria-label="Xóa @sub.Title">
                                             <i class="bi bi-x-lg"></i>
@@ -239,7 +226,6 @@
             </div>
         </div>
 
-        <!-- Khối 2: Đính kèm Hình ảnh / Hóa đơn / Tài liệu -->
         <div class="card shadow-sm mt-4">
             <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
                 <span class="fw-bold"><i class="bi bi-paperclip me-2 text-primary"></i>Hình ảnh &amp; Tệp đính kèm (@attachments.Count)</span>
@@ -296,7 +282,9 @@
                                     </div>
                                     @if (canDelAtt)
                                     {
-                                        <form asp-action="DeleteAttachment" method="post" class="m-0" onsubmit="return confirm('Xóa tệp đính kèm này?');">
+                                        <form asp-action="DeleteAttachment" method="post" class="m-0"
+                                              data-confirm="Xóa tệp đính kèm này?"
+                                              data-confirm-title="Xóa tệp đính kèm" data-confirm-btn="Xóa tệp">
                                             <input type="hidden" name="attachmentId" value="@att.Id" />
                                             <button type="submit" class="btn btn-sm btn-link text-danger p-1" title="Xóa tệp">
                                                 <i class="bi bi-trash"></i>
@@ -311,7 +299,6 @@
             </div>
         </div>
 
-        <!-- Khối 3: Bình luận trao đổi & Nhắc tên @@thanh_vien -->
         <div class="card shadow-sm mt-4">
             <div class="card-header bg-white fw-bold py-3">
                 <i class="bi bi-chat-dots me-2 text-primary"></i>Trao đổi &amp; Bình luận (@comments.Count)
@@ -360,7 +347,9 @@
                                         </div>
                                         @if (canDeleteComment)
                                         {
-                                            <form asp-action="DeleteComment" method="post" class="m-0" onsubmit="return confirm('Xóa bình luận này?');">
+                                            <form asp-action="DeleteComment" method="post" class="m-0"
+                                                  data-confirm="Xóa bình luận này?"
+                                                  data-confirm-title="Xóa bình luận" data-confirm-btn="Xóa">
                                                 <input type="hidden" name="commentId" value="@c.Id" />
                                                 <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none small" title="Xóa bình luận">Xóa</button>
                                             </form>
@@ -404,7 +393,6 @@
                 </div>
             }
 
-            <!-- Khối Nhật ký hoạt động (Activity Log) -->
             <div class="card shadow-sm">
                 <div class="card-header fw-bold"><i class="bi bi-clock-history me-1 text-primary"></i>Nhật ký hoạt động</div>
                 <div class="card-body small">

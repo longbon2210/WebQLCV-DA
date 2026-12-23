@@ -5,13 +5,6 @@ using System.Text.Json;
 
 namespace WebQLCV_DA.Services
 {
-	/// <summary>
-	/// Dịch vụ gửi tin nhắn ra ngoài trang Web:
-	/// 1. Gửi tin nhắn nhắc việc / tóm tắt đầu ngày qua Telegram Bot API (miễn phí, theo thời gian thực).
-	/// 2. Gửi Email khôi phục mật khẩu qua SMTP (Gmail / Outlook / SMTP riêng).
-	/// NOTE: Nếu chưa cấu hình SMTP trong appsettings.json, hệ thống vẫn chạy mượt không lỗi
-	/// và ghi log kèm chế độ hiển thị link khôi phục khi chạy thử nghiệm.
-	/// </summary>
 	public class ExternalNotificationService
 	{
 		private readonly IHttpClientFactory _httpClientFactory;
@@ -36,9 +29,6 @@ namespace WebQLCV_DA.Services
 			!string.IsNullOrWhiteSpace(_config["Smtp:Username"]) &&
 			!string.IsNullOrWhiteSpace(_config["Smtp:Password"]);
 
-		/// <summary>
-		/// Gửi tin nhắn nhắc hạn công việc trực tiếp tới Telegram của người dùng thông qua Chat ID.
-		/// </summary>
 		public async Task<bool> SendTelegramAsync(string? chatId, string message, CancellationToken ct = default)
 		{
 			var botToken = _config["Notifications:TelegramBotToken"];
@@ -68,9 +58,6 @@ namespace WebQLCV_DA.Services
 			}
 		}
 
-		/// <summary>
-		/// Gửi Email HTML (phục vụ Quên mật khẩu). Trả về true nếu gửi SMTP thật thành công.
-		/// </summary>
 		public async Task<bool> SendEmailAsync(string toEmail, string subject, string htmlBody)
 		{
 			if (!IsSmtpConfigured)

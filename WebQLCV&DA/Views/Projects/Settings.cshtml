@@ -18,21 +18,6 @@
     <a asp-action="Board" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">&larr; Quay lại Bảng Kanban</a>
 </div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-        <i class="bi bi-check-circle me-1"></i>@TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-    </div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
-        <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-    </div>
-}
-
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="card shadow-sm mb-4">
@@ -81,14 +66,14 @@
                 {
                     <hr />
                     <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
-                          onsubmit="return confirm('Xóa vĩnh viễn dự án này và toàn bộ công việc bên trong?');">
+                          data-confirm="Xóa vĩnh viễn dự án này và toàn bộ công việc bên trong?"
+                          data-confirm-title="Xóa dự án" data-confirm-btn="Xóa vĩnh viễn">
                         <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-trash me-1"></i>Xóa dự án</button>
                     </form>
                 }
             </div>
         </div>
 
-        <!-- Khối Chia sẻ Link Xem Công Khai (Read-only Public Link) -->
         <div class="card shadow-sm">
             <div class="card-header bg-white fw-bold py-3">
                 <i class="bi bi-share text-primary me-1"></i>Chia sẻ liên kết Chỉ-xem (Không cần đăng nhập)
@@ -131,7 +116,9 @@
                                 <input type="hidden" name="enable" value="true" />
                                 <button type="submit" class="btn btn-sm btn-outline-secondary">Đổi mã link mới</button>
                             </form>
-                            <form asp-action="TogglePublicShare" method="post" onsubmit="return confirm('Tắt liên kết chia sẻ công khai này?');">
+                            <form asp-action="TogglePublicShare" method="post"
+                                  data-confirm="Tắt liên kết chia sẻ công khai này?"
+                                  data-confirm-title="Tắt chia sẻ công khai" data-confirm-btn="Tắt chia sẻ">
                                 <input type="hidden" name="projectId" value="@Model.Id" />
                                 <input type="hidden" name="enable" value="false" />
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Tắt chia sẻ</button>
@@ -218,7 +205,9 @@
                                     <td>
                                         @if (isPM && !isSelf)
                                         {
-                                            <form asp-action="RemoveMember" method="post" onsubmit="return confirm('Xóa thành viên này khỏi dự án?');">
+                                            <form asp-action="RemoveMember" method="post"
+                                                  data-confirm="Xóa thành viên này khỏi dự án?"
+                                                  data-confirm-title="Xóa thành viên" data-confirm-btn="Xóa khỏi dự án">
                                                 <input type="hidden" name="projectId" value="@Model.Id" />
                                                 <input type="hidden" name="memberId" value="@m.Id" />
                                                 <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
@@ -246,6 +235,7 @@
             if (!inp) return;
             navigator.clipboard.writeText(inp.value);
             this.innerHTML = '<i class="bi bi-check2 me-1"></i>Đã copy';
+            window.tfToast?.('Đã sao chép liên kết chia sẻ công khai!', 'success');
             setTimeout(() => { this.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy'; }, 2000);
         });
     </script>

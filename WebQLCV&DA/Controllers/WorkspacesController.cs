@@ -23,7 +23,6 @@ namespace WebQLCV_DA.Controllers
 			return int.TryParse(idStr, out var id) ? id : 0;
 		}
 
-		// Danh sách Workspace của tôi
 		public async Task<IActionResult> Index()
 		{
 			var userId = GetCurrentUserId();
@@ -39,7 +38,6 @@ namespace WebQLCV_DA.Controllers
 			return View(workspaces);
 		}
 
-		// Tạo Workspace
 		[HttpGet]
 		public IActionResult Create() => View();
 
@@ -63,7 +61,6 @@ namespace WebQLCV_DA.Controllers
 			_context.Workspaces.Add(workspace);
 			await _context.SaveChangesAsync();
 
-			// Tự động thêm người tạo vào bảng thành viên với quyền Owner
 			_context.WorkspaceMembers.Add(new WorkspaceMember
 			{
 				WorkspaceId = workspace.Id,
@@ -75,7 +72,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Details), new { id = workspace.Id });
 		}
 
-		// Chi tiết Workspace & Danh sách thành viên
 		public async Task<IActionResult> Details(int id)
 		{
 			var userId = GetCurrentUserId();
@@ -104,7 +100,6 @@ namespace WebQLCV_DA.Controllers
 			return View(workspace);
 		}
 
-		// Sửa thông tin Workspace (Chỉ Owner/Admin)
 		[HttpGet]
 		public async Task<IActionResult> Edit(int id)
 		{
@@ -149,7 +144,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Details), new { id });
 		}
 
-		// Xóa Workspace (Chỉ Owner)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Delete(int id)
@@ -169,7 +163,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Index));
 		}
 
-		// Mời thành viên bằng Email (Chỉ Owner/Admin)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> AddMember(int workspaceId, string email, WorkspaceRole role)
@@ -182,7 +175,7 @@ namespace WebQLCV_DA.Controllers
 				return Forbid();
 
 			if (role == WorkspaceRole.Owner)
-				role = WorkspaceRole.Admin; // Không cấp trùng quyền Owner
+				role = WorkspaceRole.Admin;
 
 			var normalizedEmail = (email ?? string.Empty).Trim().ToLower();
 			var targetUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
@@ -212,7 +205,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Details), new { id = workspaceId });
 		}
 
-		// Đổi vai trò thành viên (Chỉ Owner/Admin)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> ChangeRole(int workspaceId, int memberId, WorkspaceRole role)
@@ -230,7 +222,6 @@ namespace WebQLCV_DA.Controllers
 			if (targetMember == null || targetMember.Role == WorkspaceRole.Owner || role == WorkspaceRole.Owner)
 				return BadRequest();
 
-			// NOTE: Chặn Admin tự hạ quyền chính mình dẫn đến mất quyền quản lý Workspace
 			if (targetMember.UserId == currentUserId)
 			{
 				TempData["Error"] = "Bạn không thể tự thay đổi vai trò của chính mình.";
@@ -244,7 +235,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Details), new { id = workspaceId });
 		}
 
-		// Xóa thành viên hoặc tự rời Workspace
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> RemoveMember(int workspaceId, int memberId)
@@ -283,7 +273,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Details), new { id = workspaceId });
 		}
 
-		// Tham gia bằng mã mời / link mời
 		[HttpGet]
 		[HttpPost]
 		public async Task<IActionResult> Join(string code)

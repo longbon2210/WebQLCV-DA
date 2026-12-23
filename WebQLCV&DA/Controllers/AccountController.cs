@@ -25,7 +25,6 @@ namespace WebQLCV_DA.Controllers
 			_notifier = notifier;
 		}
 
-		// Helper dùng chung để cấp/làm mới Cookie đăng nhập (dùng cho cả Login và UpdateProfile)
 		private async Task SignInUserAsync(User user, bool isPersistent)
 		{
 			var claims = new List<Claim>
@@ -121,8 +120,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction("Index", "Home");
 		}
 
-		// --- QUÊN MẬT KHẨU & ĐẶT LẠI MẬT KHẨU ---
-
 		[HttpGet]
 		public IActionResult ForgotPassword()
 		{
@@ -131,11 +128,6 @@ namespace WebQLCV_DA.Controllers
 			return View();
 		}
 
-		/// <summary>
-		/// Tạo mã token khôi phục mật khẩu ngẫu nhiên 32 byte, chỉ lưu bản băm SHA256 vào DB (hạn 30 phút).
-		/// Gửi link qua Email SMTP (hoặc Telegram nếu người dùng đã gắn Chat ID).
-		/// Nếu máy chủ chưa cấu hình SMTP, cung cấp đường dẫn demo để dễ kiểm thử trên môi trường học tập.
-		/// </summary>
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
@@ -146,7 +138,6 @@ namespace WebQLCV_DA.Controllers
 			var normalizedEmail = model.Email.Trim().ToLower();
 			var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
 
-			// Luôn trả thông báo giống nhau để không lộ email nào đã đăng ký (chống User Enumeration)
 			TempData["InfoMessage"] = "Nếu email tồn tại trên hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi (hiệu lực 30 phút).";
 
 			if (user != null)
@@ -180,7 +171,6 @@ namespace WebQLCV_DA.Controllers
 						$"<b>🔐 Khôi phục mật khẩu TaskFlow</b>\nLink đặt lại mật khẩu của bạn (30 phút):\n{resetUrl}");
 				}
 
-				// Khi chưa cấu hình SMTP/Telegram trên server dev/đồ án, hiện link trực tiếp để test luồng trọn vẹn
 				if (!sentEmail && !sentTelegram && !_notifier.IsSmtpConfigured)
 				{
 					TempData["DemoResetUrl"] = resetUrl;
@@ -253,8 +243,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Login));
 		}
 
-		// --- HỒ SƠ CÁ NHÂN, CÀI ĐẶT NHẮC VIỆC TELEGRAM & ĐỔI MẬT KHẨU ---
-
 		[Authorize]
 		[HttpGet]
 		public async Task<IActionResult> Profile()
@@ -310,7 +298,6 @@ namespace WebQLCV_DA.Controllers
 			user.EnableDailyDigest = profile.EnableDailyDigest;
 			await _context.SaveChangesAsync();
 
-			// Làm mới ClaimTypes.Name trong Cookie để Sidebar cập nhật tên mới ngay lập tức
 			var authResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 			bool isPersistent = authResult.Properties?.IsPersistent == true;
 			await SignInUserAsync(user, isPersistent);

@@ -1,28 +1,21 @@
 namespace WebQLCV_DA.Models
 {
-	/// <summary>
-	/// ViewModel tổng hợp số liệu, biểu đồ và danh sách việc cần chú ý cho trang Dashboard (/Home/Index).
-	/// </summary>
 	public class DashboardViewModel
 	{
 		public string UserFullName { get; set; } = string.Empty;
 
-		// 4 chỉ số KPI chính ở đầu Dashboard
 		public int MyPendingTasks { get; set; }
 		public int MyOverdueTasks { get; set; }
 		public int MyTodayTasks { get; set; }
 		public int MyDoneTasks { get; set; }
 		public int AccessibleProjectsCount { get; set; }
 
-		// Dữ liệu biểu đồ 1 (Doughnut): Sức khỏe công việc cá nhân
 		public List<string> WorkStatusLabels { get; set; } = new();
 		public List<int> WorkStatusCounts { get; set; } = new();
 		public List<string> WorkStatusColors { get; set; } = new();
 
-		// Dữ liệu biểu đồ 2 (Bar) + Thẻ dự án: Tiến độ từng dự án đang tham gia
 		public List<DashboardProjectSummary> Projects { get; set; } = new();
 
-		// Danh sách công việc quá hạn / sắp đến hạn cần ưu tiên xử lý ngay
 		public List<DashboardTaskSummary> PriorityTasks { get; set; } = new();
 	}
 

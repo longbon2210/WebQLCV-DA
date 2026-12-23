@@ -10,7 +10,6 @@
     @Html.AntiForgeryToken()
 </div>
 
-<!-- Header & Thanh chuyển chế độ xem (Kanban / Lịch / Báo cáo) -->
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
         @if (isProjectMode)
@@ -67,7 +66,6 @@
     </div>
 </div>
 
-<!-- Thanh Lọc nhanh & Chú thích màu sắc trạng thái -->
 <div class="card mb-3">
     <div class="card-body py-2 px-3">
         <div class="row g-2 align-items-center">
@@ -120,7 +118,6 @@
                 </div>
             </div>
 
-            <!-- Chú thích màu sự kiện (Việt hóa 100%) -->
             <div class="col-12 col-xl-auto ms-xl-auto d-flex flex-wrap gap-2 align-items-center" style="font-size: 0.75rem;">
                 <span class="badge" style="background:#dc2626;">Quá hạn</span>
                 <span class="badge" style="background:#ea580c;">Khẩn cấp</span>
@@ -133,7 +130,6 @@
     </div>
 </div>
 
-<!-- Khung chính: Lịch FullCalendar + Cột việc chưa gắn ngày -->
 <div class="row g-3">
     <div class="col-lg-9">
         <div class="card">
@@ -143,7 +139,6 @@
         </div>
     </div>
 
-    <!-- Cột bên phải: Công việc chưa có ngày bắt đầu / hạn chót -->
     <div class="col-lg-3">
         <div class="card h-100">
             <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
@@ -188,7 +183,6 @@
     </div>
 </div>
 
-<!-- Modal Xem nhanh & Dời hạn công việc trực tiếp trên Lịch -->
 <div class="modal fade" id="calTaskModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -240,7 +234,6 @@
     </div>
 </div>
 
-<!-- Toast thông báo nổi góc phải dưới -->
 <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
     <div id="calToast" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="polite" aria-atomic="true">
         <div class="d-flex">
@@ -280,7 +273,6 @@
                 bsToast.show();
             }
 
-            // Chuyển đối tượng Date local sang chuỗi yyyy-MM-dd (tránh lệch múi giờ UTC)
             function toIsoLocal(dateObj) {
                 if (!dateObj) return null;
                 const y = dateObj.getFullYear();
@@ -296,7 +288,6 @@
                 return toIsoLocal(dt);
             }
 
-            // Chuyển DTO từ server thành object Event mà FullCalendar đọc được
             function toFullCalendarEvent(dto) {
                 return {
                     id: String(dto.id),
@@ -334,7 +325,6 @@
                 }).map(toFullCalendarEvent);
             }
 
-            // Gọi API Reschedule lưu thay đổi ngày xuống SQL Server
             async function persistDates(taskId, startDate, dueDate) {
                 const resp = await fetch(rescheduleUrl, {
                     method: 'POST',
@@ -402,7 +392,7 @@
                 initialView: 'dayGridMonth',
                 locale: 'vi',
                 now: '@TaskProjectHelper.TodayVietnam().ToString("yyyy-MM-dd")',
-                firstDay: 1, // Thứ 2 đầu tuần
+                firstDay: 1,
                 height: 'auto',
                 dayMaxEvents: 3,
                 moreLinkText: n => `+${n} việc nữa`,
@@ -422,20 +412,17 @@
                 noEventsText: 'Không có công việc nào trong khoảng thời gian này.',
                 events: getFilteredEvents(),
 
-                // Bấm vào thanh sự kiện trên Lịch để xem nhanh hoặc đổi ngày
                 eventClick(info) {
                     info.jsEvent.preventDefault();
                     openTaskModal(info.event.extendedProps);
                 },
 
-                // Kéo thả công việc sang ngày khác
                 async eventDrop(info) {
                     const dto = info.event.extendedProps;
                     const droppedStart = toIsoLocal(info.event.start);
                     const droppedEndExclusive = toIsoLocal(info.event.end);
                     const droppedDue = droppedEndExclusive ? addDaysIso(droppedEndExclusive, -1) : droppedStart;
 
-                    // Giữ nguyên việc chỉ dùng StartDate hay chỉ dùng DueDate như trước khi kéo
                     let nextStart = dto.hadStartDate ? droppedStart : null;
                     let nextDue = dto.hadDueDate ? droppedDue : null;
                     if (!dto.hadStartDate && !dto.hadDueDate) {
@@ -462,7 +449,6 @@
                     }
                 },
 
-                // Kéo dài/thu ngắn thanh thời gian StartDate -> DueDate trực tiếp trên Lịch
                 async eventResize(info) {
                     const dto = info.event.extendedProps;
                     const newStart = toIsoLocal(info.event.start);
@@ -502,7 +488,6 @@
                 el?.addEventListener('change', refreshCalendar);
             });
 
-            // Click vào các việc "Chưa có ngày hạn" bên phải để mở Modal gắn ngày
             document.querySelectorAll('.unscheduled-item').forEach(btn => {
                 btn.addEventListener('click', () => {
                     openTaskModal({
@@ -531,7 +516,6 @@
                 });
             });
 
-            // Nút "Lưu ngày" bên trong Modal (áp dụng cho cả Task đang trên Lịch lẫn Task chưa gắn ngày)
             document.getElementById('btnSaveCalDate')?.addEventListener('click', async () => {
                 if (!activeTaskState) return;
                 const startVal = document.getElementById('modalStartDate').value || null;
@@ -547,7 +531,6 @@
                 try {
                     const res = await persistDates(activeTaskState.id, startVal, dueVal);
 
-                    // Cập nhật lại mảng sự kiện trong bộ nhớ và vẽ lại Lịch ngay lập tức
                     const idx = allEvents.findIndex(e => e.id === activeTaskState.id);
                     if (!res.startDate && !res.dueDate) {
                         if (idx !== -1) allEvents.splice(idx, 1);
@@ -569,7 +552,6 @@
                                 statusLabel: res.statusLabel
                             });
                         } else {
-                            // Nếu trước đó nằm ở danh sách "Chưa có ngày hạn", đưa lên Lịch và gỡ khỏi sidebar phải
                             allEvents.push({
                                 id: activeTaskState.id,
                                 title: activeTaskState.rawTitle,

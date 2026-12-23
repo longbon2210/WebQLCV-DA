@@ -24,7 +24,6 @@
     @Html.AntiForgeryToken()
 </div>
 
-<!-- Header Dự án -->
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
         <nav aria-label="breadcrumb">
@@ -70,7 +69,6 @@
     </div>
 </div>
 
-<!-- Thanh Tìm kiếm & Lọc tức thì -->
 <div class="card mb-3">
     <div class="card-body py-2 px-3">
         <div class="row g-2 align-items-center">
@@ -120,22 +118,6 @@
     </div>
 </div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
-        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-}
-
-<!-- Bảng Kanban -->
 <div class="kanban-wrapper">
     @for (int i = 0; i < orderedCols.Count; i++)
     {
@@ -200,7 +182,9 @@
                             }
                             <li><hr class="dropdown-divider" /></li>
                             <li>
-                                <form asp-action="DeleteColumn" method="post" onsubmit="return confirm('Xóa cột @col.Name?');">
+                                <form asp-action="DeleteColumn" method="post"
+                                      data-confirm="Xóa cột '@col.Name'? (Chỉ xóa được khi cột không còn công việc)"
+                                      data-confirm-title="Xóa cột Kanban" data-confirm-btn="Xóa cột">
                                     <input type="hidden" name="projectId" value="@Model.Id" />
                                     <input type="hidden" name="columnId" value="@col.Id" />
                                     <button type="submit" class="dropdown-item text-danger">
@@ -214,7 +198,7 @@
             </div>
 
             <div class="kanban-col-body">
-                <div class="task-list d-flex flex-column gap-2" data-column-id="@col.Id" style="min-height: 45px;">
+                <div class="task-list d-flex flex-column gap-2" data-column-id="@col.Id" data-is-done="@(isDoneCol ? "true" : "false")" style="min-height: 45px;">
                     @foreach (var task in colTasks)
                     {
                         var priorityBadge = task.Priority switch
@@ -251,13 +235,39 @@
                                 </div>
                             }
 
-                            <!-- NOTE: Bấm vào tiêu đề mở Offcanvas trượt ngang sửa ngay trên Kanban -->
-                            <a asp-controller="Tasks" asp-action="Details" asp-route-id="@task.Id"
-                               data-drawer-task-id="@task.Id"
-                               data-drawer-title="@task.Title"
-                               class="task-card-title mb-2 btn-open-task-drawer @(isDoneCol ? "text-decoration-line-through text-muted" : "")">
-                                @task.Title
-                            </a>
+                            <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                                <a asp-controller="Tasks" asp-action="Details" asp-route-id="@task.Id"
+                                   data-drawer-task-id="@task.Id"
+                                   data-drawer-title="@task.Title"
+                                   class="task-card-title flex-grow-1 btn-open-task-drawer @(isDoneCol ? "text-decoration-line-through text-muted" : "")">
+                                    @task.Title
+                                </a>
+                                @if (canEdit && orderedCols.Count > 1)
+                                {
+                                    <div class="dropdown task-quick-move flex-shrink-0">
+                                        <button type="button" class="btn btn-sm task-quick-move-btn"
+                                                data-bs-toggle="dropdown" aria-expanded="false"
+                                                title="Chuyển nhanh sang cột khác" aria-label="Chuyển cột cho @task.Title">
+                                            <i class="bi bi-arrow-left-right"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                            <li class="dropdown-header py-1 small">Chuyển sang cột</li>
+                                            @foreach (var targetCol in orderedCols)
+                                            {
+                                                <li>
+                                                    <button type="button" class="dropdown-item small btn-quick-move-col d-flex align-items-center gap-2 @(targetCol.Id == col.Id ? "active" : "")"
+                                                            data-task-id="@task.Id"
+                                                            data-target-col-id="@targetCol.Id"
+                                                            data-target-col-name="@targetCol.Name">
+                                                        <span class="col-dot flex-shrink-0" style="background-color: @targetCol.Color;"></span>
+                                                        <span class="text-truncate">@targetCol.Name</span>
+                                                    </button>
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                            </div>
 
                             @if (task.Subtasks.Any())
                             {
@@ -377,7 +387,6 @@
     }
 </div>
 
-<!-- Offcanvas Trượt Ngang Sửa Chi Tiết Task Ngay Trên Bảng Kanban (Không mất mạch nhìn) -->
 <div class="offcanvas offcanvas-end" tabindex="-1" id="kanbanTaskDrawer" style="width: 680px; max-width: 100vw;">
     <div class="offcanvas-header border-bottom py-2">
         <h6 class="offcanvas-title fw-bold text-truncate" id="kanbanDrawerTitle">Chi tiết công việc</h6>
@@ -393,7 +402,6 @@
     </div>
 </div>
 
-<!-- Modal Đổi tên, Màu & Trạng thái Hoàn thành của cột -->
 @if (isPM)
 {
     <div class="modal fade" id="renameColModal" tabindex="-1">
@@ -432,7 +440,6 @@
     </div>
 }
 
-<!-- Modal Quản lý Nhãn -->
 <div class="modal fade" id="labelsModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -467,7 +474,9 @@
                                 <span class="badge rounded-pill px-3 py-1" style="background-color: @lbl.Color;">@lbl.Name</span>
                                 @if (isPM)
                                 {
-                                    <form asp-controller="Tasks" asp-action="DeleteLabel" method="post" onsubmit="return confirm('Xóa nhãn @lbl.Name?');">
+                                    <form asp-controller="Tasks" asp-action="DeleteLabel" method="post"
+                                          data-confirm="Xóa nhãn '@lbl.Name' khỏi dự án?"
+                                          data-confirm-title="Xóa nhãn" data-confirm-btn="Xóa nhãn">
                                         <input type="hidden" name="projectId" value="@Model.Id" />
                                         <input type="hidden" name="labelId" value="@lbl.Id" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger py-0">Xóa</button>
@@ -486,7 +495,6 @@
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            // 1. Nạp dữ liệu vào Modal Sửa cột (kèm cờ IsCompletedColumn)
             document.querySelectorAll('.btn-edit-col').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.getElementById('modalColId').value = btn.dataset.colId;
@@ -496,7 +504,6 @@
                 });
             });
 
-            // 2. Mở Offcanvas Drawer trượt ngang khi bấm vào thẻ Task trên Kanban
             const drawerEl = document.getElementById('kanbanTaskDrawer');
             const drawerFrame = document.getElementById('kanbanDrawerFrame');
             const drawerTitle = document.getElementById('kanbanDrawerTitle');
@@ -517,7 +524,6 @@
                 });
             }
 
-            // 3. Bộ lọc tức thì trên Board
             const currentUserId = '@currentUserIdStr';
             const searchEl = document.getElementById('filterSearch');
             const priorityEl = document.getElementById('filterPriority');
@@ -581,47 +587,90 @@
                 applyFilters();
             });
 
-            // 4. Kéo-thả SortableJS (tự reload nếu việc lặp lại vừa tự sinh kỳ mới)
             @if (canEdit)
             {
                 <text>
                 const token = document.querySelector('#af-container input[name="__RequestVerificationToken"]').value;
                 const moveUrl = '@Url.Action("Move", "Tasks")';
 
+                function syncCardColumnState(cardEl, listEl) {
+                    const isDone = listEl.dataset.isDone === 'true';
+                    const titleEl = cardEl.querySelector('.task-card-title');
+                    if (titleEl) {
+                        titleEl.classList.toggle('text-decoration-line-through', isDone);
+                        titleEl.classList.toggle('text-muted', isDone);
+                    }
+                    const currentColId = listEl.dataset.columnId;
+                    cardEl.querySelectorAll('.btn-quick-move-col').forEach(btn => {
+                        btn.classList.toggle('active', btn.dataset.targetColId === currentColId);
+                    });
+                }
+
+                async function persistTaskMove(taskId, targetColumnId, targetListEl, notifyColName) {
+                    const orderedTaskIds = Array.from(targetListEl.querySelectorAll('.task-card'))
+                        .map(el => Number(el.dataset.taskId));
+
+                    updateCounts();
+
+                    const res = await fetch(moveUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify({ taskId, targetColumnId, orderedTaskIds })
+                    });
+
+                    if (!res.ok) {
+                        window.tfToast?.('Không thể lưu vị trí công việc, trang sẽ tải lại.', 'danger');
+                        setTimeout(() => location.reload(), 1100);
+                        return;
+                    }
+
+                    const data = await res.json().catch(() => ({}));
+                    if (data.spawnedRecurring) {
+                        window.tfToast?.('Đã hoàn thành và tự động tạo kỳ lặp tiếp theo!', 'success');
+                        setTimeout(() => location.reload(), 900);
+                        return;
+                    }
+                    if (notifyColName) {
+                        window.tfToast?.(`Đã chuyển sang cột "${notifyColName}".`, 'success');
+                    }
+                }
+
                 document.querySelectorAll('.task-list').forEach(listEl => {
                     new Sortable(listEl, {
                         group: 'kanban-tasks',
                         animation: 150,
+                        delay: 160,
+                        delayOnTouchOnly: true,
+                        touchStartThreshold: 6,
+                        fallbackTolerance: 4,
+                        filter: '.task-quick-move, .task-quick-move *',
+                        preventOnFilter: false,
                         ghostClass: 'sortable-ghost',
                         chosenClass: 'sortable-chosen',
                         onEnd: async function (evt) {
                             const taskId = Number(evt.item.dataset.taskId);
                             const targetColumnId = Number(evt.to.dataset.columnId);
-                            const orderedTaskIds = Array.from(evt.to.querySelectorAll('.task-card'))
-                                .map(el => Number(el.dataset.taskId));
-
-                            updateCounts();
-
-                            const res = await fetch(moveUrl, {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'RequestVerificationToken': token
-                                },
-                                body: JSON.stringify({ taskId, targetColumnId, orderedTaskIds })
-                            });
-
-                            if (!res.ok) {
-                                alert('Không thể lưu vị trí công việc, trang sẽ tải lại.');
-                                location.reload();
-                                return;
-                            }
-
-                            const data = await res.json().catch(() => ({}));
-                            if (data.spawnedRecurring) {
-                                location.reload();
-                            }
+                            syncCardColumnState(evt.item, evt.to);
+                            await persistTaskMove(taskId, targetColumnId, evt.to, null);
                         }
+                    });
+                });
+
+                document.querySelectorAll('.btn-quick-move-col').forEach(btn => {
+                    btn.addEventListener('click', async function () {
+                        const taskId = Number(this.dataset.taskId);
+                        const targetColId = Number(this.dataset.targetColId);
+                        const targetColName = this.dataset.targetColName || '';
+                        const cardEl = this.closest('.task-card');
+                        const targetList = document.querySelector(`.task-list[data-column-id="${targetColId}"]`);
+                        if (!cardEl || !targetList || cardEl.closest('.task-list') === targetList) return;
+
+                        targetList.appendChild(cardEl);
+                        syncCardColumnState(cardEl, targetList);
+                        await persistTaskMove(taskId, targetColId, targetList, targetColName);
                     });
                 });
                 </text>

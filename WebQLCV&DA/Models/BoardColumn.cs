@@ -19,8 +19,6 @@ namespace WebQLCV_DA.Models
 
 		public int Position { get; set; }
 
-		// NOTE: Cho phép người dùng tự quy định cột tùy chỉnh (VD: "Paid", "Đã giao hàng") là cột Hoàn thành,
-		// khắc phục lỗi các việc ở cột Paid bị báo đỏ "Quá hạn".
 		public bool IsCompletedColumn { get; set; } = false;
 
 		public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();

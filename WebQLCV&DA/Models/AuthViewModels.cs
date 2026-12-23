@@ -37,9 +37,6 @@ namespace WebQLCV_DA.Models
 		public bool RememberMe { get; set; }
 	}
 
-	/// <summary>
-	/// Model yêu cầu khôi phục mật khẩu khi người dùng quên mật khẩu.
-	/// </summary>
 	public class ForgotPasswordViewModel
 	{
 		[Required(ErrorMessage = "Vui lòng nhập email đã đăng ký")]
@@ -47,9 +44,6 @@ namespace WebQLCV_DA.Models
 		public string Email { get; set; } = string.Empty;
 	}
 
-	/// <summary>
-	/// Model đặt lại mật khẩu mới thông qua đường link khôi phục.
-	/// </summary>
 	public class ResetPasswordViewModel
 	{
 		[Required]
@@ -70,9 +64,6 @@ namespace WebQLCV_DA.Models
 		public string ConfirmPassword { get; set; } = string.Empty;
 	}
 
-	/// <summary>
-	/// Model cập nhật thông tin hồ sơ cá nhân & cài đặt nhắc việc Telegram.
-	/// </summary>
 	public class ProfileViewModel
 	{
 		[Required(ErrorMessage = "Vui lòng nhập họ tên")]
@@ -87,9 +78,6 @@ namespace WebQLCV_DA.Models
 		public bool EnableDailyDigest { get; set; } = true;
 	}
 
-	/// <summary>
-	/// Model đổi mật khẩu người dùng đang đăng nhập.
-	/// </summary>
 	public class ChangePasswordViewModel
 	{
 		[Required(ErrorMessage = "Vui lòng nhập mật khẩu hiện tại")]
@@ -107,9 +95,6 @@ namespace WebQLCV_DA.Models
 		public string ConfirmNewPassword { get; set; } = string.Empty;
 	}
 
-	/// <summary>
-	/// ViewModel gộp hiển thị đồng thời cả Hồ sơ, Nhắc việc Telegram và form Đổi mật khẩu trên /Account/Profile.
-	/// </summary>
 	public class AccountProfilePageViewModel
 	{
 		public ProfileViewModel Profile { get; set; } = new();

@@ -107,7 +107,6 @@ namespace WebQLCV_DA.Controllers
 				client.Timeout = TimeSpan.FromSeconds(30);
 				var endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent";
 
-				// Tối đa 3 vòng gọi tool liên tiếp (VD: tạo Workspace -> tạo Project -> trả lời tổng hợp)
 				for (int round = 0; round < 3; round++)
 				{
 					var payload = JsonSerializer.Serialize(new
@@ -181,7 +180,6 @@ namespace WebQLCV_DA.Controllers
 						return Ok(new { reply = finalReply, actionUrl = lastActionUrl, actionLabel = lastActionLabel });
 					}
 
-					// Giữ nguyên turn model (kèm functionCall) và gửi lại kết quả thực thi cho Gemini tổng hợp
 					contents.Add(JsonSerializer.Deserialize<JsonElement>(contentEl.GetRawText()));
 
 					var responseParts = new List<object>();
@@ -581,7 +579,6 @@ namespace WebQLCV_DA.Controllers
 					null);
 			}
 
-			// Nếu có nhiều việc khớp mờ (không có việc khớp chính xác), hỏi lại người dùng để tránh đánh dấu nhầm
 			if (openMatches.Count > 1 && !openMatches[0].Title.Equals(keyword, StringComparison.OrdinalIgnoreCase))
 			{
 				var candidates = openMatches.Take(5).Select(t => $"{t.Title} ({t.Project?.Name})").ToList();

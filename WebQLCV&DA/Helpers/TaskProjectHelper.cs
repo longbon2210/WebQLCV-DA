@@ -2,41 +2,25 @@ using WebQLCV_DA.Models;
 
 namespace WebQLCV_DA.Helpers
 {
-	/// <summary>
-	/// Tập hợp các hàm dùng chung giữa Dashboard, Lịch Deadline, Kanban, Thông báo và Báo cáo:
-	/// - Chuẩn hóa múi giờ Việt Nam (GMT+7) tránh lệch ngày với Server hosting ở Mỹ/Châu Âu (Somee).
-	/// - Xác định cột Hoàn thành theo cờ IsCompletedColumn hoặc quy ước tên.
-	/// - Việt hóa toàn bộ nhãn Enum (Độ ưu tiên, Trạng thái dự án, Vai trò, Chu kỳ lặp).
-	/// </summary>
 	public static class TaskProjectHelper
 	{
 		private static readonly TimeZoneInfo VietnamTimeZone = ResolveVietnamTimeZone();
 
 		private static TimeZoneInfo ResolveVietnamTimeZone()
 		{
-			// Windows dùng "SE Asia Standard Time", Linux/Docker dùng "Asia/Ho_Chi_Minh"
 			foreach (var id in new[] { "SE Asia Standard Time", "Asia/Ho_Chi_Minh", "Asia/Bangkok" })
 			{
 				try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
-				catch { /* Thử ID tiếp theo */ }
+				catch {  }
 			}
 			return TimeZoneInfo.CreateCustomTimeZone("VN_UTC7", TimeSpan.FromHours(7), "Giờ Việt Nam", "ICT");
 		}
 
-		/// <summary>
-		/// Lấy thời gian hiện tại chuẩn theo múi giờ Việt Nam (GMT+7), bất kể máy chủ đặt ở đâu.
-		/// </summary>
 		public static DateTime NowVietnam()
 			=> TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, VietnamTimeZone);
 
-		/// <summary>
-		/// Lấy ngày hôm nay (00:00:00) theo múi giờ Việt Nam (GMT+7) để tính Quá hạn / Hôm nay chính xác 100%.
-		/// </summary>
 		public static DateTime TodayVietnam() => NowVietnam().Date;
 
-		/// <summary>
-		/// Đổi mốc thời gian UTC lưu trong Database sang giờ Việt Nam (GMT+7) để hiển thị cho người dùng.
-		/// </summary>
 		public static DateTime ToVietnamTime(DateTime utcOrUnspecified)
 		{
 			var utc = utcOrUnspecified.Kind == DateTimeKind.Local
@@ -45,11 +29,6 @@ namespace WebQLCV_DA.Helpers
 			return TimeZoneInfo.ConvertTimeFromUtc(utc, VietnamTimeZone);
 		}
 
-		/// <summary>
-		/// Kiểm tra một cột Kanban có được tính là "Đã hoàn thành" hay không.
-		/// NOTE: Ưu tiên cờ IsCompletedColumn do người dùng tick (VD cột "Paid", "Đã giao"),
-		/// đồng thời tương thích ngược với các cột cũ đặt tên "Done", "Hoàn thành", "Completed".
-		/// </summary>
 		public static bool IsDoneColumn(BoardColumn? column)
 		{
 			if (column == null) return false;
@@ -63,8 +42,6 @@ namespace WebQLCV_DA.Helpers
 			var normalized = columnName.Trim().ToLowerInvariant();
 			return normalized == "done" || normalized == "hoàn thành" || normalized == "completed";
 		}
-
-		// --- VIỆT HÓA NHÃN HIỂN THỊ TOÀN HỆ THỐNG ---
 
 		public static string GetPriorityLabel(TaskPriority priority) => priority switch
 		{
@@ -114,9 +91,6 @@ namespace WebQLCV_DA.Helpers
 			return string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0} ₫", amount.Value);
 		}
 
-		/// <summary>
-		/// Tính ngày hạn tiếp theo khi một công việc định kỳ (Recurring Task) vừa hoàn thành.
-		/// </summary>
 		public static DateTime CalculateNextRecurringDate(DateTime? previousDate, RecurrenceRule rule, DateTime fallbackToday)
 		{
 			var baseDate = (previousDate ?? fallbackToday).Date;
@@ -129,11 +103,6 @@ namespace WebQLCV_DA.Helpers
 			};
 		}
 
-		/// <summary>
-		/// Xác định vai trò hiệu lực của người dùng trên 1 dự án
-		/// (lưu ý project cần được Include sẵn Members và Workspace.Members).
-		/// Trả về null nếu người dùng không có quyền xem dự án này.
-		/// </summary>
 		public static ProjectRole? GetEffectiveRole(Project? project, int userId)
 		{
 			if (project?.Workspace == null) return null;
@@ -154,18 +123,12 @@ namespace WebQLCV_DA.Helpers
 			};
 		}
 
-		/// <summary>
-		/// Kiểm tra người dùng có quyền chỉnh sửa công việc trong dự án (không phải Viewer/Guest).
-		/// </summary>
 		public static bool CanEditProject(Project? project, int userId)
 		{
 			var role = GetEffectiveRole(project, userId);
 			return role.HasValue && role.Value != ProjectRole.Viewer;
 		}
 
-		/// <summary>
-		/// Chọn màu hiển thị trên Lịch Deadline theo trạng thái hoàn thành, quá hạn hoặc độ ưu tiên.
-		/// </summary>
 		public static (string Color, string StatusLabel) ResolveCalendarColor(TaskItem task, DateTime today)
 		{
 			bool isDone = IsDoneColumn(task.Column);
@@ -183,17 +146,12 @@ namespace WebQLCV_DA.Helpers
 			};
 		}
 
-		/// <summary>
-		/// Chuyển 1 TaskItem (đã có StartDate hoặc DueDate) thành dữ liệu Event chuẩn cho FullCalendar.
-		/// </summary>
 		public static CalendarEventDto BuildCalendarEvent(TaskItem task, DateTime today, bool canEdit)
 		{
 			var (color, statusLabel) = ResolveCalendarColor(task, today);
 			bool hasStart = task.StartDate.HasValue;
 			bool hasDue = task.DueDate.HasValue;
 
-			// FullCalendar allDay event dùng ngày kết thúc độc quyền (exclusive):
-			// ví dụ task kết thúc hết ngày 05/12 thì phải truyền end = "2026-12-06".
 			DateTime startDate = hasStart ? task.StartDate!.Value.Date : task.DueDate!.Value.Date;
 			string? endExclusiveStr = null;
 
@@ -234,12 +192,8 @@ namespace WebQLCV_DA.Helpers
 				SubtaskTotal = subTotal
 			};
 		}
-		/// <summary>
-		/// Tự kiểm tra nhanh (Self-Check) tính đúng đắn của các thuật toán cốt lõi khi chạy ở môi trường Development.
-		/// </summary>
 		public static void RunDevelopmentSelfChecks()
 		{
-			// 1. Cột tùy chỉnh (VD: "Paid") có cờ IsCompletedColumn = true phải được tính là Đã hoàn thành
 			var customPaidCol = new BoardColumn { Name = "Paid", IsCompletedColumn = true };
 			var customOpenCol = new BoardColumn { Name = "Customers List", IsCompletedColumn = false };
 			var legacyDoneCol = new BoardColumn { Name = "Hoàn thành", IsCompletedColumn = false };
@@ -248,14 +202,12 @@ namespace WebQLCV_DA.Helpers
 			System.Diagnostics.Debug.Assert(!IsDoneColumn(customOpenCol), "Cột Customers List không được tính là Done");
 			System.Diagnostics.Debug.Assert(IsDoneColumn(legacyDoneCol), "Cột Hoàn thành truyền thống phải là Done");
 
-			// 2. Tính ngày lặp lại (Recurring Task) chính xác cho Ngày / Tuần / Tháng
 			var baseDay = new DateTime(2026, 12, 5);
 			System.Diagnostics.Debug.Assert(CalculateNextRecurringDate(baseDay, RecurrenceRule.Daily, baseDay) == new DateTime(2026, 12, 6));
 			System.Diagnostics.Debug.Assert(CalculateNextRecurringDate(baseDay, RecurrenceRule.Weekly, baseDay) == new DateTime(2026, 12, 12));
 			System.Diagnostics.Debug.Assert(CalculateNextRecurringDate(baseDay, RecurrenceRule.Monthly, baseDay) == new DateTime(2027, 1, 5));
 
-			// 3. Múi giờ Việt Nam luôn lệch +7 tiếng so với UTC
-			var sampleUtc = new DateTime(2026, 12, 8, 20, 0, 0, DateTimeKind.Utc); // 20:00 UTC ngày 08/12 -> 03:00 sáng ngày 09/12 tại VN
+			var sampleUtc = new DateTime(2026, 12, 8, 20, 0, 0, DateTimeKind.Utc);
 			var vnConverted = ToVietnamTime(sampleUtc);
 			System.Diagnostics.Debug.Assert(vnConverted.Date == new DateTime(2026, 12, 9), "Chuyển đổi múi giờ GMT+7 phải sang ngày 09/12");
 		}

@@ -60,7 +60,6 @@ namespace WebQLCV_DA.Controllers
 			return (project, wsMember, role);
 		}
 
-		// Tạo Dự án mới (hỗ trợ chọn Mẫu dự án đời sống 1 chạm)
 		[HttpGet]
 		public async Task<IActionResult> Create(int workspaceId)
 		{
@@ -117,7 +116,6 @@ namespace WebQLCV_DA.Controllers
 			_context.Projects.Add(project);
 			await _context.SaveChangesAsync();
 
-			// Tự động gán người tạo làm PM của dự án
 			_context.ProjectMembers.Add(new ProjectMember
 			{
 				ProjectId = project.Id,
@@ -125,7 +123,6 @@ namespace WebQLCV_DA.Controllers
 				Role = ProjectRole.PM
 			});
 
-			// NOTE: Dựng cột, nhãn và công việc mẫu dựa theo Template đời sống mà người dùng đã chọn
 			var template = ProjectTemplates.GetByKey(templateKey);
 			var createdColumns = new List<BoardColumn>();
 			for (int i = 0; i < template.Columns.Count; i++)
@@ -194,7 +191,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Board), new { id = project.Id });
 		}
 
-		// Giao diện Bảng Kanban (hiển thị các cột)
 		public async Task<IActionResult> Board(int id)
 		{
 			var userId = GetCurrentUserId();
@@ -248,10 +244,6 @@ namespace WebQLCV_DA.Controllers
 			return View(project);
 		}
 
-		/// <summary>
-		/// Trang Chia sẻ công khai Chỉ-xem (Read-only Public Link) không bắt buộc đăng ký / đăng nhập.
-		/// Giúp gửi nhanh lịch trình du lịch, checklist sự kiện hoặc tiến độ cho cả nhóm xem trên điện thoại.
-		/// </summary>
 		[AllowAnonymous]
 		[HttpGet("/Projects/Shared/{token}")]
 		public async Task<IActionResult> Shared(string token)
@@ -282,7 +274,6 @@ namespace WebQLCV_DA.Controllers
 			return View(project);
 		}
 
-		// Bật / Đổi mới / Tắt link chia sẻ công khai chỉ-xem (Chỉ PM)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> TogglePublicShare(int projectId, bool enable)
@@ -305,7 +296,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Settings), new { id = projectId });
 		}
 
-		// Trang Báo cáo & Biểu đồ tiến độ dự án (Chart.js) + Tổng hợp chi phí
 		[HttpGet]
 		public async Task<IActionResult> Report(int id)
 		{
@@ -366,9 +356,6 @@ namespace WebQLCV_DA.Controllers
 			return View(vm);
 		}
 
-		/// <summary>
-		/// Xuất danh sách công việc & chi phí của dự án ra file CSV (mở trực tiếp bằng Microsoft Excel hỗ trợ tiếng Việt UTF-8 BOM).
-		/// </summary>
 		[HttpGet]
 		public async Task<IActionResult> ExportCsv(int id)
 		{
@@ -418,7 +405,6 @@ namespace WebQLCV_DA.Controllers
 			return File(utf8Bom, "text/csv; charset=utf-8", fileName);
 		}
 
-		// Trang Lịch Deadline của riêng 1 Dự án (/Projects/Calendar/{id})
 		[HttpGet]
 		public async Task<IActionResult> Calendar(int id)
 		{
@@ -495,7 +481,6 @@ namespace WebQLCV_DA.Controllers
 			return View("~/Views/Shared/Calendar.cshtml", vm);
 		}
 
-		// Trang Cài đặt & Quản lý thành viên dự án
 		public async Task<IActionResult> Settings(int id)
 		{
 			var userId = GetCurrentUserId();
@@ -516,7 +501,6 @@ namespace WebQLCV_DA.Controllers
 			return View(project);
 		}
 
-		// Cập nhật thông tin dự án (Chỉ PM)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Update(Project model)
@@ -551,7 +535,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Settings), new { id = project.Id });
 		}
 
-		// Xóa dự án (Chỉ PM)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Delete(int id)
@@ -570,7 +553,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction("Details", "Workspaces", new { id = wsId });
 		}
 
-		// Thêm thành viên từ Workspace vào Dự án (Chỉ PM)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> AddMember(int projectId, int targetUserId, ProjectRole role)
@@ -605,7 +587,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Settings), new { id = projectId });
 		}
 
-		// Đổi vai trò thành viên dự án (Chỉ PM)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> ChangeMemberRole(int projectId, int memberId, ProjectRole role)
@@ -638,7 +619,6 @@ namespace WebQLCV_DA.Controllers
 			return RedirectToAction(nameof(Settings), new { id = projectId });
 		}
 
-		// Xóa thành viên khỏi dự án (Chỉ PM)
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> RemoveMember(int projectId, int memberId)
@@ -669,8 +649,6 @@ namespace WebQLCV_DA.Controllers
 			TempData["Success"] = "Đã xóa thành viên khỏi dự án.";
 			return RedirectToAction(nameof(Settings), new { id = projectId });
 		}
-
-		// --- QUẢN LÝ CỘT TRẠNG THÁI (BOARD COLUMNS - CÓ CỜ IsCompletedColumn) ---
 
 		[HttpPost]
 		[ValidateAntiForgeryToken]

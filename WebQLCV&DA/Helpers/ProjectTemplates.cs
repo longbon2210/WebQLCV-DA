@@ -1,9 +1,5 @@
 namespace WebQLCV_DA.Helpers
 {
-	/// <summary>
-	/// Định nghĩa 1 mẫu dự án đời sống dựng sẵn (cột Kanban + nhãn + các việc mẫu gợi ý).
-	/// Giúp người dùng mới chỉ cần 1 cú click là có ngay bảng công việc thực tế thay vì màn hình trắng.
-	/// </summary>
 	public class ProjectTemplateDefinition
 	{
 		public string Key { get; init; } = string.Empty;

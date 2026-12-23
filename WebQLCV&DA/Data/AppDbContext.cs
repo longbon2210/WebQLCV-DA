@@ -23,6 +23,7 @@ namespace WebQLCV_DA.Data
 		public DbSet<TaskAttachment> TaskAttachments { get; set; }
 		public DbSet<TaskActivity> TaskActivities { get; set; }
 		public DbSet<Notification> Notifications { get; set; }
+
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
 
@@ -54,10 +55,10 @@ namespace WebQLCV_DA.Data
 				.HasForeignKey(wm => wm.UserId)
 				.OnDelete(DeleteBehavior.Restrict);
 
-			// Chặn 1 user tham gia trùng 2 lần vào cùng 1 Workspace
 			modelBuilder.Entity<WorkspaceMember>()
 				.HasIndex(wm => new { wm.WorkspaceId, wm.UserId })
 				.IsUnique();
+
 			modelBuilder.Entity<Project>()
 				.HasOne(p => p.Workspace)
 				.WithMany(w => w.Projects)
@@ -137,14 +138,12 @@ namespace WebQLCV_DA.Data
 				.HasForeignKey(tl => tl.LabelId)
 				.OnDelete(DeleteBehavior.Restrict);
 
-			// Cấu hình Subtasks: xóa Task cha thì tự động xóa toàn bộ việc con
 			modelBuilder.Entity<TaskSubtask>()
 				.HasOne(s => s.TaskItem)
 				.WithMany(t => t.Subtasks)
 				.HasForeignKey(s => s.TaskItemId)
 				.OnDelete(DeleteBehavior.Cascade);
 
-			// Cấu hình Comments: xóa Task cha -> xóa bình luận; giữ Restrict với User để tránh lỗi multiple cascade paths của SQL Server
 			modelBuilder.Entity<TaskComment>()
 				.HasOne(c => c.TaskItem)
 				.WithMany(t => t.Comments)
@@ -157,7 +156,6 @@ namespace WebQLCV_DA.Data
 				.HasForeignKey(c => c.UserId)
 				.OnDelete(DeleteBehavior.Restrict);
 
-			// Cấu hình Thông báo: đánh index theo (UserId, IsRead, CreatedAt) giúp truy vấn chuông nhanh
 			modelBuilder.Entity<Notification>()
 				.HasOne(n => n.User)
 				.WithMany()
@@ -167,7 +165,6 @@ namespace WebQLCV_DA.Data
 			modelBuilder.Entity<Notification>()
 				.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAt });
 
-			// Cấu hình Tệp đính kèm: xóa Task cha -> xóa bản ghi đính kèm; Restrict với User để tránh multiple cascade paths
 			modelBuilder.Entity<TaskAttachment>()
 				.HasOne(a => a.TaskItem)
 				.WithMany(t => t.Attachments)
@@ -180,7 +177,6 @@ namespace WebQLCV_DA.Data
 				.HasForeignKey(a => a.UploadedById)
 				.OnDelete(DeleteBehavior.Restrict);
 
-			// Cấu hình Nhật ký hoạt động (Activity Log) của công việc
 			modelBuilder.Entity<TaskActivity>()
 				.HasOne(a => a.TaskItem)
 				.WithMany(t => t.Activities)
@@ -193,7 +189,6 @@ namespace WebQLCV_DA.Data
 				.HasForeignKey(a => a.UserId)
 				.OnDelete(DeleteBehavior.Restrict);
 
-			// Đánh index cho PublicShareToken của Project để tra cứu link chia sẻ công khai tức thì
 			modelBuilder.Entity<Project>()
 				.HasIndex(p => p.PublicShareToken);
 		}
